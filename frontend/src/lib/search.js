@@ -16,24 +16,42 @@
 
 export const GARMENT_MAP = {
   kurta: { category: "Ethnic Wear", subcategory: "Kurta Sets" },
+  kurtas: { category: "Ethnic Wear", subcategory: "Kurta Sets" },
   kurti: { category: "Ethnic Wear", subcategory: "Kurta Sets" },
+  kurtis: { category: "Ethnic Wear", subcategory: "Kurta Sets" },
   saree: { category: "Ethnic Wear", subcategory: "Sarees" },
+  sarees: { category: "Ethnic Wear", subcategory: "Sarees" },
   sari: { category: "Ethnic Wear", subcategory: "Sarees" },
+  saris: { category: "Ethnic Wear", subcategory: "Sarees" },
   lehenga: { category: "Ethnic Wear", subcategory: "Lehengas" },
+  lehengas: { category: "Ethnic Wear", subcategory: "Lehengas" },
   anarkali: { category: "Ethnic Wear", subcategory: "Anarkalis" },
+  anarkalis: { category: "Ethnic Wear", subcategory: "Anarkalis" },
   sharara: { category: "Ethnic Wear", subcategory: "Kurta Sets" },
+  shararas: { category: "Ethnic Wear", subcategory: "Kurta Sets" },
   dupatta: { category: "Accessories", subcategory: "Dupattas" },
+  dupattas: { category: "Accessories", subcategory: "Dupattas" },
   dress: { category: "Western Wear", subcategory: "Dresses" },
+  dresses: { category: "Western Wear", subcategory: "Dresses" },
   gown: { category: "Western Wear", subcategory: "Dresses" },
+  gowns: { category: "Western Wear", subcategory: "Dresses" },
   shirt: { category: "Western Wear", subcategory: "Shirts" },
+  shirts: { category: "Western Wear", subcategory: "Shirts" },
   "t-shirt": { category: "Western Wear", subcategory: "Tops & Shirts" },
+  "t-shirts": { category: "Western Wear", subcategory: "Tops & Shirts" },
   tee: { category: "Western Wear", subcategory: "Tops & Shirts" },
+  tees: { category: "Western Wear", subcategory: "Tops & Shirts" },
   top: { category: "Western Wear", subcategory: "Tops & Shirts" },
+  tops: { category: "Western Wear", subcategory: "Tops & Shirts" },
   blouse: { category: "Western Wear", subcategory: "Tops & Shirts" },
+  blouses: { category: "Western Wear", subcategory: "Tops & Shirts" },
   trouser: { category: "Western Wear", subcategory: "Trousers" },
   trousers: { category: "Western Wear", subcategory: "Trousers" },
+  pant: { category: "Western Wear", subcategory: "Trousers" },
   pants: { category: "Western Wear", subcategory: "Trousers" },
   chino: { category: "Western Wear", subcategory: "Trousers" },
+  chinos: { category: "Western Wear", subcategory: "Trousers" },
+  jean: { category: "Western Wear", subcategory: "Denim" },
   jeans: { category: "Western Wear", subcategory: "Denim" },
   denim: { category: "Western Wear", subcategory: "Denim" },
   blazer: { category: "Western Wear", subcategory: "Outerwear" },
@@ -54,14 +72,29 @@ export const GARMENT_MAP = {
   sneaker: { category: "Footwear", subcategory: "Sneakers" },
   footwear: { category: "Footwear" },
   watch: { category: "Accessories", subcategory: "Watches" },
+  watches: { category: "Accessories", subcategory: "Watches" },
   bag: { category: "Accessories", subcategory: "Bags" },
+  bags: { category: "Accessories", subcategory: "Bags" },
   tote: { category: "Accessories", subcategory: "Bags" },
+  totes: { category: "Accessories", subcategory: "Bags" },
   earrings: { category: "Accessories", subcategory: "Jewellery" },
   jewellery: { category: "Accessories", subcategory: "Jewellery" },
   jewelry: { category: "Accessories", subcategory: "Jewellery" },
   cap: { category: "Accessories", subcategory: "Caps & Scarves" },
+  caps: { category: "Accessories", subcategory: "Caps & Scarves" },
   scarf: { category: "Accessories", subcategory: "Caps & Scarves" },
+  scarves: { category: "Accessories", subcategory: "Caps & Scarves" },
   muffler: { category: "Accessories", subcategory: "Caps & Scarves" },
+  mufflers: { category: "Accessories", subcategory: "Caps & Scarves" },
+  blazers: { category: "Western Wear", subcategory: "Outerwear" },
+  jackets: { category: "Western Wear", subcategory: "Outerwear" },
+  coats: { category: "Western Wear", subcategory: "Outerwear" },
+  sweaters: { category: "Western Wear", subcategory: "Knitwear" },
+  hoodies: { category: "Western Wear", subcategory: "Knitwear" },
+  "co-ords": { category: "Western Wear", subcategory: "Co-ords" },
+  coords: { category: "Western Wear", subcategory: "Co-ords" },
+  loafers: { category: "Footwear", subcategory: "Loafers" },
+  derbies: { category: "Footwear", subcategory: "Derbies" },
 };
 
 export const COLOURS = [
@@ -112,25 +145,74 @@ const STOP = new Set([
 const priceText = (s) => s.toLowerCase().replace(/(\d),(?=\d)/g, "$1").replace(/₹/g, " ₹ ").replace(/\s+/g, " ").trim();
 const normalise = (s) => s.toLowerCase().replace(/[₹,]/g, " ").replace(/\s+/g, " ").trim();
 
+// Longest key first so "t-shirt" is read as a tee rather than a shirt, and
+// "co-ord" before "coord" — both are real catalogue subcategories.
+const GARMENT_KEYS = Object.keys(GARMENT_MAP).sort((a, b) => b.length - a.length);
+const escapeKey = (k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Normalise any way a shopper names a garment into the catalogue's own values. */
+export function resolveGarment(text) {
+  const t = normalise(text);
+  for (const key of GARMENT_KEYS) {
+    if (new RegExp(`\\b${escapeKey(key)}\\b`).test(t)) return key;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Budget shorthand. A number only becomes a price ceiling when it is
+// unambiguous: an explicit cue ("under", "budget of", "up to"), a currency
+// marker (₹ / Rs / INR) or the "k" thousands suffix. A bare number — a size, a
+// quantity or a year — is never treated as money.
+// ---------------------------------------------------------------------------
+const K_SHORTHAND = /(\d+(?:\.\d+)?)\s*k\b/gi;
+
+function toRupees(digits, thousands) {
+  const n = parseFloat(digits);
+  if (!Number.isFinite(n)) return null;
+  return Math.round(thousands ? n * 1000 : n);
+}
+
 function parsePrice(text) {
+  const t = priceText(text);
   let max = null;
   let min = null;
-  const money = (raw) => {
-    const cleaned = raw.replace(/,/g, "");
-    if (/k$/i.test(cleaned)) return Math.round(parseFloat(cleaned) * 1000);
-    return Math.round(parseFloat(cleaned));
+
+  const plausible = (v) => v !== null && v >= 100 && v <= 1000000;
+  // "from 2020" is a year, not a floor price.
+  const yearLike = (digits, thousands, hasCurrency) =>
+    !thousands && !hasCurrency && /^\d{4}$/.test(digits) && Number(digits) >= 1900 && Number(digits) <= 2100;
+
+  const noteMax = (value) => {
+    if (plausible(value)) max = max === null ? value : Math.min(max, value);
   };
-  const maxRe = /(?:under|below|less than|upto|up to|within|budget of|max(?:imum)?|₹|\brs\.?|inr)\s*([\d.]+)\s*(k)?/gi;
+  const noteMin = (value) => {
+    if (plausible(value)) min = min === null ? value : Math.max(min, value);
+  };
+
+  // 1. Cue words: "under 3000", "up to 3K", "budget of 2000", "less than ₹3,000".
+  // A ceiling cue is unambiguous, so "under 2000" is always money.
   let m;
-  while ((m = maxRe.exec(text))) {
-    const val = money(m[1] + (m[2] || ""));
-    if (val >= 100 && val <= 100000) max = max === null ? val : Math.min(max, val);
+  const maxCueRe = /(?:under|below|less than|cheaper than|no more than|at most|upto|up to|within|max(?:imum)?|budget(?: of)?)\s*(₹|rs\.?|inr|rupees)?\s*(\d+(?:\.\d+)?)\s*(k\b)?/gi;
+  while ((m = maxCueRe.exec(t))) {
+    noteMax(toRupees(m[2], Boolean(m[3])));
   }
-  const minRe = /(?:over|above|more than|min(?:imum)?|from)\s*(?:₹|rs\.?|inr)?\s*([\d.]+)\s*(k)?/gi;
-  while ((m = minRe.exec(text))) {
-    const val = money(m[1] + (m[2] || ""));
-    if (val >= 100) min = val;
+
+  const minCueRe = /(over|above|more than|min(?:imum)?|starting at|from)\s*(₹|rs\.?|inr|rupees)?\s*(\d+(?:\.\d+)?)\s*(k\b)?/gi;
+  while ((m = minCueRe.exec(t))) {
+    // "from" and "starting at" are weak cues: "from 2020" is a year, not a floor.
+    const weakCue = /^(from|starting at)$/i.test(m[1]);
+    if (weakCue && yearLike(m[3], Boolean(m[4]), Boolean(m[2]))) continue;
+    noteMin(toRupees(m[3], Boolean(m[4])));
   }
+
+  // 2. Currency markers on their own: "₹2,000", "Rs. 2000", "INR 2000".
+  const currencyRe = /(?:₹|rs\.?|inr|rupees)\s*(\d+(?:\.\d+)?)\s*(k\b)?/gi;
+  while ((m = currencyRe.exec(t))) noteMax(toRupees(m[1], Boolean(m[2])));
+
+  // 3. Standalone thousands shorthand: "3K", "2k", "2.5K".
+  while ((m = K_SHORTHAND.exec(t))) noteMax(toRupees(m[1], true));
+
   return { max, min };
 }
 
@@ -156,7 +238,7 @@ export function threadA(text = "", imageHint = null) {
   const { max, min } = parsePrice(priceText(text));
   const exclusions = detectExclusions(t);
 
-  const garment = Object.keys(GARMENT_MAP).find((k) => new RegExp(`\\b${k}\\b`).test(t));
+  const garment = resolveGarment(text);
   const garmentInfo = garment ? GARMENT_MAP[garment] : null;
 
   const colours = [...new Set(COLOURS.filter(([w]) => new RegExp(`\\b${w}\\b`).test(t)).map(([, c]) => c))].filter(
@@ -386,17 +468,21 @@ export function visualScore(product, intent, visual) {
   };
 }
 
+// Strict, non-negotiable constraints. Ranking only ever sees products that
+// survive this pass: a ₹3,001 piece can never appear in "under 3K" results.
 export function hardFilter(products, intent) {
-  const excluded = { price: 0, category: 0, stock: 0, colour: 0, status: 0 };
+  const excluded = { price: 0, category: 0, gender: 0, stock: 0, colour: 0, status: 0 };
   const kept = [];
   products.forEach((p) => {
     if (p.status !== "live") { excluded.status += 1; return; }
-    if (intent.maxPrice && p.price > intent.maxPrice) { excluded.price += 1; return; }
-    if (intent.minPrice && p.price < intent.minPrice) { excluded.price += 1; return; }
+    if (intent.maxPrice && Number(p.price) > intent.maxPrice) { excluded.price += 1; return; }
+    if (intent.minPrice && Number(p.price) < intent.minPrice) { excluded.price += 1; return; }
     if (intent.category && p.category !== intent.category) { excluded.category += 1; return; }
     if (intent.subcategory && p.subcategory !== intent.subcategory) { excluded.category += 1; return; }
+    // A explicitly requested department is hard: unisex pieces stay eligible.
+    if (intent.gender && p.gender !== intent.gender && p.gender !== "Unisex") { excluded.gender += 1; return; }
     if (intent.exclusions?.colours?.includes(p.colorFamily)) { excluded.colour += 1; return; }
-    if (p.stock <= 0) { excluded.stock += 1; return; }
+    if (!(Number(p.stock) > 0)) { excluded.stock += 1; return; }
     kept.push(p);
   });
   return { kept, excluded };

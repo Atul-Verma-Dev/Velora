@@ -5,27 +5,29 @@ import {
   ShieldCheck, Smartphone, Truck, Wallet,
 } from "lucide-react";
 import { useApp } from "../store/AppStore.jsx";
+import { useLanguage } from "../i18n/LanguageContext.jsx";
 import { couponValue, linePrice, money, shippingFor, FREE_SHIPPING_THRESHOLD } from "../lib/format.js";
 import { isBackendEnabled } from "../lib/api/client.js";
 import { offerReferencesFromCart } from "../lib/api/offerRefs.js";
 import { Badge, Breadcrumbs, Btn, EmptyState, Field, InfoNote, PageHead } from "../components/ui.jsx";
 
 const STEPS = [
-  { id: 1, label: "Address" },
-  { id: 2, label: "Delivery" },
-  { id: 3, label: "Payment" },
-  { id: 4, label: "Review" },
+  { id: 1, key: "checkout.address" },
+  { id: 2, key: "checkout.delivery" },
+  { id: 3, key: "checkout.paymentStep" },
+  { id: 4, key: "checkout.reviewStep" },
 ];
 
 const DELIVERY_OPTIONS = [
-  { id: "standard", label: "Standard delivery", eta: "3–6 business days", price: 0, note: "Free above ₹1,499, otherwise ₹79" },
-  { id: "express", label: "Express delivery", eta: "2–3 business days", price: 99, note: "Priority handling by the seller" },
+  { id: "standard", labelKey: "checkout.standard", etaKey: "checkout.standardEta", price: 0, noteKey: "checkout.standardNote" },
+  { id: "express", labelKey: "checkout.express", etaKey: "checkout.expressEta", price: 99, noteKey: "checkout.expressNote" },
 ];
 
 export default function Checkout() {
   const {
     cart, products, addresses, saveAddress, placeOrder, coupon, setCoupon, config, notify,
   } = useApp();
+  const { t, tr } = useLanguage();
   const nav = useNavigate();
   const backendMode = isBackendEnabled();
   const [step, setStep] = useState(1);
@@ -62,9 +64,9 @@ export default function Checkout() {
       <main id="main" className="page-shell">
         <EmptyState
           icon={<Package size={22} />}
-          title="Your bag is empty"
-          body="Checkout needs at least one piece."
-          action={<Btn to="/shop" variant="dark">Browse the catalogue</Btn>}
+          title={t("checkout.emptyTitle")}
+          body={t("checkout.emptyBody")}
+          action={<Btn to="/shop" variant="dark">{t("checkout.browseCatalogue")}</Btn>}
         />
       </main>
     );
@@ -72,12 +74,12 @@ export default function Checkout() {
 
   const validateAddress = () => {
     const e = {};
-    if (!newAddress.name.trim()) e.name = "Full name is required.";
-    if (!/^\d{10}$/.test(newAddress.phone.replace(/\D/g, ""))) e.phone = "Enter a 10-digit mobile number.";
-    if (!newAddress.line1.trim()) e.line1 = "Address line 1 is required.";
-    if (!newAddress.city.trim()) e.city = "City is required.";
-    if (!newAddress.state.trim()) e.state = "State is required.";
-    if (!/^\d{6}$/.test(newAddress.pincode)) e.pincode = "Enter a valid 6-digit pincode.";
+    if (!newAddress.name.trim()) e.name = t("checkout.nameRequired");
+    if (!/^\d{10}$/.test(newAddress.phone.replace(/\D/g, ""))) e.phone = t("checkout.phoneInvalid");
+    if (!newAddress.line1.trim()) e.line1 = t("checkout.line1Required");
+    if (!newAddress.city.trim()) e.city = t("checkout.cityRequired");
+    if (!newAddress.state.trim()) e.state = t("checkout.stateRequired");
+    if (!/^\d{6}$/.test(newAddress.pincode)) e.pincode = t("checkout.pincodeInvalid");
     setAddressErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -92,13 +94,13 @@ export default function Checkout() {
         setShowNew(false);
       }
       if (!addressId && !showNew) {
-        notify("Choose or add a delivery address", "error");
+        notify(t("checkout.chooseAddress"), "error");
         return;
       }
     }
     if (step === 3) {
       if (payment === "upi" && upiId && !/^[\w.-]{2,}@[\w.-]{2,}$/.test(upiId)) {
-        setPaymentError("That UPI ID doesn't look right. Use the format name@bank.");
+        setPaymentError(t("checkout.upiInvalid"));
         return;
       }
       setPaymentError("");
@@ -119,18 +121,18 @@ export default function Checkout() {
 
     const paymentLabel =
       payment === "cod"
-        ? "Cash on delivery (demo)"
+        ? t("checkout.paymentCod")
         : payment === "upi"
-          ? `UPI (demo${upiId ? ` · ${upiId}` : ""})`
-          : "Card (demo)";
+          ? `${t("checkout.paymentUpi")}${upiId ? ` · ${upiId}` : ""}`
+          : t("checkout.paymentCard");
 
     // Preserve the existing AppStore contract:
     // address is an object, delivery is an object,
     // and coupon is the selected coupon object.
     const deliveryPayload = {
       id: delivery,
-      label: `${deliveryOption.label} · ${
-        shipping === 0 ? "free" : money(shipping)
+      label: `${t(deliveryOption.labelKey)} · ${
+        shipping === 0 ? t("common.free") : money(shipping)
       }`,
       price: shipping,
     };
@@ -164,9 +166,9 @@ export default function Checkout() {
     console.error("Checkout failed:", error);
 
     const isBackend = backendMode;
-    const prefix = isBackend ? "Backend order failed:" : "Checkout failed:";
+    const prefix = isBackend ? t("checkout.orderFailedBackend") : t("checkout.orderFailed");
     notify(
-      `${prefix} ${error?.message || "Unable to place your order. Please try again."}`,
+      `${prefix} ${error?.message || t("checkout.orderFailedFallback")}`,
       "error"
     );
 
@@ -177,14 +179,14 @@ export default function Checkout() {
 
   return (
     <main id="main" className="page-shell checkout-page">
-      <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "Bag", to: "/cart" }, { label: "Checkout" }]} />
-      <PageHead eyebrow="SECURE CHECKOUT" title="Almost yours." caption={backendMode ? "Four short steps. Order recorded in PostgreSQL; inventory decremented server-side." : "Four short steps. Demo checkout — no real payment is collected."} />
+      <Breadcrumbs items={[{ label: t("bottomNav.home"), to: "/" }, { label: t("cart.breadcrumbBag"), to: "/cart" }, { label: t("checkout.checkout") }]} />
+      <PageHead eyebrow={t("checkout.eyebrow")} title={t("checkout.title")} caption={backendMode ? t("checkout.captionBackend") : t("checkout.captionDemo")} />
 
-      <ol className="checkout-steps" aria-label="Checkout steps">
+      <ol className="checkout-steps" aria-label={t("checkout.stepsAria")}>
         {STEPS.map((s) => (
           <li key={s.id} className={step === s.id ? "active" : step > s.id ? "done" : ""}>
             <span>{step > s.id ? <Check size={13} /> : s.id}</span>
-            <b>{s.label}</b>
+            <b>{t(s.key)}</b>
           </li>
         ))}
       </ol>
@@ -195,61 +197,61 @@ export default function Checkout() {
             <section className="checkout-card">
               <div className="checkout-card-head">
                 <span className="checkout-icon"><MapPin size={18} /></span>
-                <div><h2>Delivery address</h2><p>Where should this order go?</p></div>
+                <div><h2>{t("checkout.deliveryAddress")}</h2><p>{t("checkout.whereGo")}</p></div>
               </div>
               <div className="address-options">
                 {addresses.map((a) => (
                   <label key={a.id} className={`address-option${addressId === a.id ? " selected" : ""}`}>
                     <input type="radio" name="address" checked={addressId === a.id} onChange={() => { setAddressId(a.id); setShowNew(false); }} />
                     <div>
-                      <b>{a.name} <Badge tone="neutral">{a.label}</Badge>{a.isDefault && <Badge tone="soft">Default</Badge>}</b>
+                      <b>{a.name} <Badge tone="neutral">{a.label}</Badge>{a.isDefault && <Badge tone="soft">{t("checkout.default")}</Badge>}</b>
                       <p>{a.line1}{a.line2 ? `, ${a.line2}` : ""}, {a.city}, {a.state} — {a.pincode}</p>
                       <small>{a.phone}</small>
                     </div>
                   </label>
                 ))}
                 <button type="button" className="add-address-btn" onClick={() => setShowNew((s) => !s)}>
-                  <Plus size={15} /> {showNew ? "Cancel new address" : "Add a new address"}
+                  <Plus size={15} /> {showNew ? t("checkout.cancelNew") : t("checkout.addNew")}
                 </button>
               </div>
 
               {showNew && (
                 <div className="new-address-form">
                   <div className="form-row">
-                    <Field label="Full name" required error={addressErrors.name}>
+                    <Field label={t("checkout.fullName")} required error={addressErrors.name}>
                       <input value={newAddress.name} onChange={(e) => setNewAddress({ ...newAddress, name: e.target.value })} autoComplete="name" />
                     </Field>
-                    <Field label="Mobile number" required error={addressErrors.phone}>
+                    <Field label={t("checkout.mobile")} required error={addressErrors.phone}>
                       <input value={newAddress.phone} onChange={(e) => setNewAddress({ ...newAddress, phone: e.target.value.replace(/[^\d+\s]/g, "").slice(0, 14) })} inputMode="tel" autoComplete="tel" />
                     </Field>
                   </div>
-                  <Field label="Address line 1" required error={addressErrors.line1}>
-                    <input value={newAddress.line1} onChange={(e) => setNewAddress({ ...newAddress, line1: e.target.value })} placeholder="House / flat, street" autoComplete="address-line1" />
+                  <Field label={t("checkout.line1")} required error={addressErrors.line1}>
+                    <input value={newAddress.line1} onChange={(e) => setNewAddress({ ...newAddress, line1: e.target.value })} placeholder={t("checkout.line1Placeholder")} autoComplete="address-line1" />
                   </Field>
-                  <Field label="Address line 2">
-                    <input value={newAddress.line2} onChange={(e) => setNewAddress({ ...newAddress, line2: e.target.value })} placeholder="Landmark, area (optional)" autoComplete="address-line2" />
+                  <Field label={t("checkout.line2")}>
+                    <input value={newAddress.line2} onChange={(e) => setNewAddress({ ...newAddress, line2: e.target.value })} placeholder={t("checkout.line2Placeholder")} autoComplete="address-line2" />
                   </Field>
                   <div className="form-row three">
-                    <Field label="City" required error={addressErrors.city}>
+                    <Field label={t("checkout.city")} required error={addressErrors.city}>
                       <input value={newAddress.city} onChange={(e) => setNewAddress({ ...newAddress, city: e.target.value })} autoComplete="address-level2" />
                     </Field>
-                    <Field label="State" required error={addressErrors.state}>
+                    <Field label={t("checkout.state")} required error={addressErrors.state}>
                       <input value={newAddress.state} onChange={(e) => setNewAddress({ ...newAddress, state: e.target.value })} autoComplete="address-level1" />
                     </Field>
-                    <Field label="Pincode" required error={addressErrors.pincode}>
+                    <Field label={t("checkout.pincode")} required error={addressErrors.pincode}>
                       <input value={newAddress.pincode} onChange={(e) => setNewAddress({ ...newAddress, pincode: e.target.value.replace(/\D/g, "").slice(0, 6) })} inputMode="numeric" autoComplete="postal-code" />
                     </Field>
                   </div>
                   <label className="check-inline">
                     <input type="checkbox" checked={newAddress.isDefault} onChange={(e) => setNewAddress({ ...newAddress, isDefault: e.target.checked })} />
-                    <span>Make this my default address</span>
+                    <span>{t("checkout.makeDefault")}</span>
                   </label>
-                  <p className="demo-note"><Lock size={12} /> Address data in this demo is stored in your browser only.</p>
+                  <p className="demo-note"><Lock size={12} /> {t("checkout.addressDemoNote")}</p>
                 </div>
               )}
               <div className="checkout-nav">
-                <Link to="/cart" className="btn btn-ghost"><ArrowLeft size={15} /> Back to bag</Link>
-                <Btn variant="dark" onClick={next} iconRight={<ArrowRight size={15} />}>Continue to delivery</Btn>
+                <Link to="/cart" className="btn btn-ghost"><ArrowLeft size={15} /> {t("checkout.backToBag")}</Link>
+                <Btn variant="dark" onClick={next} iconRight={<ArrowRight size={15} />}>{t("checkout.continueToDelivery")}</Btn>
               </div>
             </section>
           )}
@@ -258,7 +260,7 @@ export default function Checkout() {
             <section className="checkout-card">
               <div className="checkout-card-head">
                 <span className="checkout-icon"><Truck size={18} /></span>
-                <div><h2>Delivery method</h2><p>Orders may ship separately from different sellers.</p></div>
+                <div><h2>{t("checkout.deliveryMethod")}</h2><p>{t("checkout.mayShipSeparately")}</p></div>
               </div>
               <div className="delivery-options">
                 {DELIVERY_OPTIONS.map((d) => {
@@ -267,32 +269,32 @@ export default function Checkout() {
                     <label key={d.id} className={`delivery-option${delivery === d.id ? " selected" : ""}`}>
                       <input type="radio" name="delivery" checked={delivery === d.id} onChange={() => setDelivery(d.id)} />
                       <div>
-                        <b>{d.label}</b>
-                        <small>{d.eta} · {subtotal >= FREE_SHIPPING_THRESHOLD && d.id === "standard" ? "Free" : money(price)}</small>
-                        <p>{d.note}</p>
+                        <b>{t(d.labelKey)}</b>
+                        <small>{t(d.etaKey)} · {subtotal >= FREE_SHIPPING_THRESHOLD && d.id === "standard" ? t("common.free") : money(price)}</small>
+                        <p>{t(d.noteKey)}</p>
                       </div>
-                      <span className="delivery-price">{subtotal >= FREE_SHIPPING_THRESHOLD && d.id === "standard" ? "Free" : money(price)}</span>
+                      <span className="delivery-price">{subtotal >= FREE_SHIPPING_THRESHOLD && d.id === "standard" ? t("common.free") : money(price)}</span>
                     </label>
                   );
                 })}
               </div>
 
               <div className="seller-groups">
-                <span className="eyebrow">SHIPPING FROM</span>
+                <span className="eyebrow">{t("checkout.shippingFrom")}</span>
                 {bySeller.map(([seller, items]) => (
                   <div key={seller} className="seller-group">
                     <b>{seller}</b>
-                    <span>{items.length} {items.length === 1 ? "piece" : "pieces"} · dispatch in 1–2 business days</span>
+                    <span>{t("checkout.sellerPiecesPattern").replace("{n}", String(items.length))}</span>
                   </div>
                 ))}
               </div>
 
-              <InfoNote tone="soft" title="Returns with this delivery">
-                Eligible pieces can be returned within 7 days of delivery, unworn with tags. Made-to-order and altered pieces are excluded.
+              <InfoNote tone="soft" title={t("checkout.returnsWith")}>
+                {t("checkout.returnsWithBody")}
               </InfoNote>
               <div className="checkout-nav">
-                <button type="button" className="btn btn-ghost" onClick={() => setStep(1)}><ArrowLeft size={15} /> Address</button>
-                <Btn variant="dark" onClick={next} iconRight={<ArrowRight size={15} />}>Continue to payment</Btn>
+                <button type="button" className="btn btn-ghost" onClick={() => setStep(1)}><ArrowLeft size={15} /> {t("checkout.address")}</button>
+                <Btn variant="dark" onClick={next} iconRight={<ArrowRight size={15} />}>{t("checkout.continueToPayment")}</Btn>
               </div>
             </section>
           )}
@@ -301,13 +303,13 @@ export default function Checkout() {
             <section className="checkout-card">
               <div className="checkout-card-head">
                 <span className="checkout-icon"><Wallet size={18} /></span>
-                <div><h2>Payment method</h2><p>No real payment is processed in this demo.</p></div>
+                <div><h2>{t("checkout.paymentMethod")}</h2><p>{t("checkout.noRealPayment")}</p></div>
               </div>
               <div className="payment-options">
                 {[
-                  { id: "upi", label: "UPI", note: "GPay, PhonePe, Paytm — demo only", icon: <Smartphone size={18} /> },
-                  { id: "card", label: "Credit / debit card", note: "Visa, Mastercard, RuPay — demo only", icon: <CreditCard size={18} /> },
-                  { id: "cod", label: "Cash on delivery", note: "Pay when it arrives — demo only", icon: <Landmark size={18} /> },
+                  { id: "upi", label: t("checkout.upi"), note: t("checkout.upiNote"), icon: <Smartphone size={18} /> },
+                  { id: "card", label: t("checkout.card"), note: t("checkout.cardNote"), icon: <CreditCard size={18} /> },
+                  { id: "cod", label: t("checkout.cod"), note: t("checkout.codNote"), icon: <Landmark size={18} /> },
                 ].map((p) => (
                   <label key={p.id} className={`payment-option${payment === p.id ? " selected" : ""}`}>
                     <input type="radio" name="payment" checked={payment === p.id} onChange={() => setPayment(p.id)} />
@@ -317,7 +319,7 @@ export default function Checkout() {
                 ))}
               </div>
               {payment === "upi" && (
-                <Field label="UPI ID" hint="Optional in this demo. Nothing is charged or verified." error={paymentError}>
+                <Field label={t("checkout.upiLabel")} hint={t("checkout.upiHint")} error={paymentError}>
                   <input value={upiId} onChange={(e) => setUpiId(e.target.value)} placeholder="yourname@bank" autoComplete="off" />
                 </Field>
               )}
@@ -325,25 +327,23 @@ export default function Checkout() {
                 <div className="card-demo-block">
                   <CreditCard size={22} />
                   <div>
-                    <b>Card payment is not connected</b>
-                    <p>A production build would open the payment provider's secure flow. This demo will not ask for card details and will not simulate a successful charge.</p>
+                    <b>{t("checkout.cardNotConnected")}</b>
+                    <p>{t("checkout.cardNotConnectedBody")}</p>
                   </div>
                 </div>
               )}
               {backendMode ? (
-                <InfoNote tone="warning" title="Backend checkout">
-                  Placing this order records it in PostgreSQL and decrements
-                  inventory. Payment and shipment are not actually processed
-                  in this demo.
+                <InfoNote tone="warning" title={t("checkout.backendCheckout")}>
+                  {t("checkout.backendCheckoutBody")}
                 </InfoNote>
               ) : (
-                <InfoNote tone="warning" title="Demo checkout">
-                  Placing this order does not take a payment, reserve stock on a server or create a real shipment. It records a demo order in your browser.
+                <InfoNote tone="warning" title={t("checkout.demoCheckout")}>
+                  {t("checkout.demoCheckoutBody")}
                 </InfoNote>
               )}
               <div className="checkout-nav">
-                <button type="button" className="btn btn-ghost" onClick={() => setStep(2)}><ArrowLeft size={15} /> Delivery</button>
-                <Btn variant="dark" onClick={next} iconRight={<ArrowRight size={15} />}>Review order</Btn>
+                <button type="button" className="btn btn-ghost" onClick={() => setStep(2)}><ArrowLeft size={15} /> {t("checkout.delivery")}</button>
+                <Btn variant="dark" onClick={next} iconRight={<ArrowRight size={15} />}>{t("checkout.reviewOrder")}</Btn>
               </div>
             </section>
           )}
@@ -352,43 +352,43 @@ export default function Checkout() {
             <section className="checkout-card">
               <div className="checkout-card-head">
                 <span className="checkout-icon"><Package size={18} /></span>
-                <div><h2>Review your order</h2><p>Check the details before placing a demo order.</p></div>
+                <div><h2>{t("checkout.reviewOrder")}</h2><p>{t("checkout.checkDetails")}</p></div>
               </div>
               <div className="review-address-block">
                 <div>
-                  <span className="eyebrow">DELIVER TO</span>
+                  <span className="eyebrow">{t("checkout.deliverTo")}</span>
                   <b>{selectedAddress?.name || newAddress.name}</b>
                   <p>{selectedAddress ? `${selectedAddress.line1}${selectedAddress.line2 ? `, ${selectedAddress.line2}` : ""}, ${selectedAddress.city}, ${selectedAddress.state} — ${selectedAddress.pincode}` : `${newAddress.line1}, ${newAddress.city} — ${newAddress.pincode}`}</p>
                   <small>{selectedAddress?.phone || newAddress.phone}</small>
                 </div>
-                <button type="button" className="text-link" onClick={() => setStep(1)}>Change</button>
+                <button type="button" className="text-link" onClick={() => setStep(1)}>{t("checkout.change")}</button>
               </div>
               <div className="review-delivery-block">
                 <div>
-                  <span className="eyebrow">DELIVERY</span>
-                  <b>{deliveryOption.label} · {deliveryOption.eta}</b>
-                  <p>{deliveryOption.id === "express" ? money(99) : shipping === 0 ? "Free" : money(shipping)}</p>
+                  <span className="eyebrow">{t("checkout.deliveryLine")}</span>
+                  <b>{t(deliveryOption.labelKey)} · {t(deliveryOption.etaKey)}</b>
+                  <p>{deliveryOption.id === "express" ? money(99) : shipping === 0 ? t("common.free") : money(shipping)}</p>
                 </div>
-                <button type="button" className="text-link" onClick={() => setStep(2)}>Change</button>
+                <button type="button" className="text-link" onClick={() => setStep(2)}>{t("checkout.change")}</button>
               </div>
               <div className="review-payment-block">
                 <div>
-                  <span className="eyebrow">PAYMENT</span>
-                  <b>{payment === "cod" ? "Cash on delivery (demo)" : payment === "upi" ? "UPI (demo)" : "Card (demo)"}</b>
-                  <p>Demo only — no charge will be made.</p>
+                  <span className="eyebrow">{t("checkout.paymentStep")}</span>
+                  <b>{payment === "cod" ? t("checkout.paymentCod") : payment === "upi" ? t("checkout.paymentUpi") : t("checkout.paymentCard")}</b>
+                  <p>{t("checkout.paymentDemo")}</p>
                 </div>
-                <button type="button" className="text-link" onClick={() => setStep(3)}>Change</button>
+                <button type="button" className="text-link" onClick={() => setStep(3)}>{t("checkout.change")}</button>
               </div>
 
               <div className="review-items">
-                <span className="eyebrow">ITEMS ({lines.length})</span>
+                <span className="eyebrow">{t("checkout.itemsPattern").replace("{n}", String(lines.length))}</span>
                 {lines.map((l) => (
                   <div className="review-item" key={`${l.productId}::${l.size}`}>
                     <img src={l.product.image} alt={l.product.name} />
                     <div>
-                      <b>{l.product.name}</b>
-                      <span>{l.product.brand} · Size {l.size} · {l.product.color}</span>
-                      <small>{l.product.sellerName} · Qty {l.qty}</small>
+                      <b>{tr(l.product.name)}</b>
+                      <span>{l.product.brand} · {t("cart.size")} {l.size} · {tr(l.product.color)}</span>
+                      <small>{l.product.sellerName} · ×{l.qty}</small>
                     </div>
                     <b>{money(linePrice(l, l.product) * l.qty)}</b>
                   </div>
@@ -396,53 +396,43 @@ export default function Checkout() {
               </div>
 
               <div className="checkout-nav">
-                <button type="button" className="btn btn-ghost" onClick={() => setStep(3)}><ArrowLeft size={15} /> Payment</button>
+                <button type="button" className="btn btn-ghost" onClick={() => setStep(3)}><ArrowLeft size={15} /> {t("checkout.paymentStep")}</button>
                 <Btn variant="accent" onClick={submitOrder} disabled={placing} icon={<ShieldCheck size={16} />}>
-                  {placing ? "Placing demo order…" : `Place demo order · ${money(total)}`}
+                  {placing ? t("checkout.placing") : `${t("checkout.placeOrder")} · ${money(total)}`}
                 </Btn>
               </div>
               <p className="checkout-terms">
-                {backendMode ? (
-                  <>
-                    By placing this order you agree to Velora’s{" "}
-                    <Link to="/policies/terms">terms</Link>{" "}
-                    and{" "}
-                    <Link to="/policies/returns">returns policy</Link>. The order is recorded in PostgreSQL and inventory is decremented, but no payment is collected and no shipment is created.
-                  </>
-                ) : (
-                  <>
-                    By placing this demo order you agree to Velora’s{" "}
-                    <Link to="/policies/terms">terms</Link>{" "}
-                    and{" "}
-                    <Link to="/policies/returns">returns policy</Link>. This is a prototype; no contract of sale is formed.
-                  </>
-                )}
+                {t("checkout.termsAgree")}{" "}
+                <Link to="/policies/terms">{t("footer.terms")}</Link>{" "}
+                {t("checkout.termsAnd")}{" "}
+                <Link to="/policies/returns">{t("footer.returnsPolicy")}</Link>{" "}
+                {backendMode ? t("checkout.termsBackendTail") : t("checkout.termsDemoTail")}
               </p>
             </section>
           )}
         </div>
 
         <aside className="summary-card checkout-summary">
-          <span className="eyebrow">ORDER SUMMARY</span>
+          <span className="eyebrow">{t("checkout.orderSummary")}</span>
           <div className="checkout-mini-items">
             {lines.map((l) => (
               <div key={`${l.productId}::${l.size}`}>
                 <img src={l.product.image} alt="" />
-                <span><b>{l.product.name}</b><small>{l.size} · ×{l.qty}</small></span>
+                <span><b>{tr(l.product.name)}</b><small>{l.size} · ×{l.qty}</small></span>
                 <b>{money(linePrice(l, l.product) * l.qty)}</b>
               </div>
             ))}
           </div>
-          <div className="summary-line"><span>Subtotal</span><b>{money(subtotal)}</b></div>
-          {discount > 0 && <div className="summary-line"><span>Coupon {coupon.code}</span><b className="green">− {money(discount)}</b></div>}
-          <div className="summary-line"><span>Delivery</span><b>{shipping === 0 ? "Free" : money(shipping)}</b></div>
-          <div className="summary-line"><span>Taxes</span><b>Included</b></div>
-          <div className="summary-total"><span>Total payable</span><b>{money(total)}</b></div>
-          <p className="summary-note">Inclusive of all taxes. No hidden charges.</p>
+          <div className="summary-line"><span>{t("checkout.subtotal")}</span><b>{money(subtotal)}</b></div>
+          {discount > 0 && <div className="summary-line"><span>{t("cart.coupon")} {coupon.code}</span><b className="green">− {money(discount)}</b></div>}
+          <div className="summary-line"><span>{t("checkout.deliveryLine")}</span><b>{shipping === 0 ? t("common.free") : money(shipping)}</b></div>
+          <div className="summary-line"><span>{t("checkout.taxes")}</span><b>{t("common.included")}</b></div>
+          <div className="summary-total"><span>{t("checkout.total")}</span><b>{money(total)}</b></div>
+          <p className="summary-note">{t("checkout.summaryNote")}</p>
           <div className="checkout-assurance">
-            <span><ShieldCheck size={13} /> Stock revalidated at submission</span>
-            <span><Truck size={13} /> 7-day returns on eligible pieces</span>
-            <span><Lock size={13} /> Demo — no payment collected</span>
+            <span><ShieldCheck size={13} /> {t("checkout.assurance1")}</span>
+            <span><Truck size={13} /> {t("checkout.assurance2")}</span>
+            <span><Lock size={13} /> {t("checkout.assurance3")}</span>
           </div>
         </aside>
       </div>

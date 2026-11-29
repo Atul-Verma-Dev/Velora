@@ -16,6 +16,12 @@ class Settings(BaseSettings):
     gen_model_embedding: str = "gemini-embedding-2"
     gen_model_flash: str = "gemini-3.5-flash-lite"
 
+    # Groq — Velora UI support assistant only. The key stays server-side; the
+    # browser never receives it. Search does not use this provider.
+    groq_api_key: str = ""
+    groq_model: str = "openai/gpt-oss-20b"
+    groq_timeout: float = 20.0
+
     # API
     api_base_url: str = "http://127.0.0.1:8000"
     debug: bool = True

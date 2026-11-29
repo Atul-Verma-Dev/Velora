@@ -1173,3 +1173,22 @@ a.btn[aria-disabled="true"], .btn[disabled] { opacity: .45; pointer-events: none
 @media (max-width: 720px) {
   html { scroll-padding-top: 108px; }
 }
+
+/* review form: optional customer photo */
+.review-photo-field { display: flex; flex-direction: column; gap: 7px; }
+.review-photo-head { display: flex; flex-direction: column; gap: 1px; }
+.review-photo-head b { font-size: 12px; font-weight: 650; }
+.review-photo-head small { font-size: 11px; color: var(--muted); }
+.review-photo-drop {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 12px; border: 1.5px dashed var(--line-strong); border-radius: var(--radius);
+  font-size: 12px; font-weight: 600; cursor: pointer; background: var(--paper);
+}
+.review-photo-drop:hover { border-color: var(--ink); }
+.review-photo-drop input { display: none; }
+.review-photo-preview { display: flex; align-items: flex-end; gap: 10px; }
+.review-photo-preview img { width: 92px; height: 118px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+.review-photo-remove {
+  background: none; border: 0; padding: 0; cursor: pointer; font-size: 11.5px; font-weight: 700;
+  color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px;
+}

@@ -2,80 +2,81 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { GlowField } from "./fx.jsx";
 import { Instagram, Facebook, Twitter, ShieldCheck, Truck, RotateCcw, Ruler } from "lucide-react";
-
-const columns = [
-  {
-    title: "Shop",
-    links: [
-      ["New arrivals", "/new"],
-      ["Women", "/shop?gender=Women"],
-      ["Men", "/shop?gender=Men"],
-      ["Ethnic wear", "/shop?category=Ethnic%20Wear"],
-      ["Accessories", "/shop?category=Accessories"],
-      ["Sale", "/shop?discount=30"],
-    ],
-  },
-  {
-    title: "Help",
-    links: [
-      ["Customer support", "/help"],
-      ["Shipping information", "/help/shipping"],
-      ["Returns & refunds", "/help/returns"],
-      ["Size guide", "/size-guide"],
-      ["Track an order", "/account/orders"],
-      ["Grievance officer", "/help/grievance"],
-    ],
-  },
-  {
-    title: "Velora",
-    links: [
-      ["About Velora", "/about"],
-      ["Fit intelligence", "/fit"],
-      ["Visual search", "/search"],
-      ["Complete the Look", "/help/complete-the-look"],
-      ["Careers", "/about#careers"],
-      ["Press", "/about#press"],
-    ],
-  },
-  {
-    title: "Sell",
-    links: [
-      ["Become a seller", "/sell"],
-      ["Partner Hub", "/partner"],
-      ["Seller policies", "/policies/returns"],
-      ["Commission & fees", "/help/seller-fees"],
-      ["Seller support", "/help/seller-support"],
-    ],
-  },
-];
+import { useLanguage } from "../i18n/LanguageContext.jsx";
 
 export default function Footer() {
+  const { t } = useLanguage();
+
+  const columns = [
+    {
+      title: t("footer.colShop"),
+      links: [
+        [t("footer.newArrivals"), "/new"],
+        [t("footer.women"), "/shop?gender=Women"],
+        [t("footer.men"), "/shop?gender=Men"],
+        [t("footer.ethnicWear"), "/shop?category=Ethnic%20Wear"],
+        [t("footer.accessories"), "/shop?category=Accessories"],
+        [t("footer.sale"), "/shop?discount=30"],
+      ],
+    },
+    {
+      title: t("footer.colHelp"),
+      links: [
+        [t("footer.customerSupport"), "/help"],
+        [t("footer.shippingInfo"), "/help/shipping"],
+        [t("footer.returnsRefunds"), "/help/returns"],
+        [t("footer.sizeGuide"), "/size-guide"],
+        [t("footer.trackOrder"), "/account/orders"],
+        [t("footer.grievanceOfficer"), "/help/grievance"],
+      ],
+    },
+    {
+      title: t("footer.colVelora"),
+      links: [
+        [t("footer.about"), "/about"],
+        [t("footer.fitIntelligence"), "/fit"],
+        [t("footer.visualSearch"), "/search"],
+        [t("footer.completeTheLook"), "/help/complete-the-look"],
+        [t("footer.careers"), "/about#careers"],
+        [t("footer.press"), "/about#press"],
+      ],
+    },
+    {
+      title: t("footer.colSell"),
+      links: [
+        [t("footer.becomeSeller"), "/sell"],
+        [t("footer.partnerHub"), "/partner"],
+        [t("footer.sellerPolicies"), "/policies/returns"],
+        [t("footer.commission"), "/help/seller-fees"],
+        [t("footer.sellerSupport"), "/help/seller-support"],
+      ],
+    },
+  ];
+
   return (
     <footer className="footer">
       <GlowField />
       <div className="footer-trust">
-        <div><Truck size={18} /><span><b>Free delivery</b><small>On orders above ₹1,499</small></span></div>
-        <div><RotateCcw size={18} /><span><b>7-day returns</b><small>Easy pickup on eligible items</small></span></div>
-        <div><Ruler size={18} /><span><b>Fit guidance</b><small>Fast Path or Precision Scan</small></span></div>
-        <div><ShieldCheck size={18} /><span><b>Verified sellers</b><small>KYC-checked partner studios</small></span></div>
+        <div><Truck size={18} /><span><b>{t("footer.freeDelivery")}</b><small>{t("footer.freeDeliveryNote")}</small></span></div>
+        <div><RotateCcw size={18} /><span><b>{t("footer.returns")}</b><small>{t("footer.returnsNote")}</small></span></div>
+        <div><Ruler size={18} /><span><b>{t("footer.fitGuidance")}</b><small>{t("footer.fitGuidanceNote")}</small></span></div>
+        <div><ShieldCheck size={18} /><span><b>{t("footer.verifiedSellers")}</b><small>{t("footer.verifiedSellersNote")}</small></span></div>
       </div>
 
       <div className="footer-main">
         <div className="footer-brand">
-          <Link to="/" className="logo footer-logo" aria-label="Velora home">
+          <Link to="/" className="logo footer-logo" aria-label={t("footer.brandAria")}>
             <span className="logo-word">VELORA</span>
             <span className="logo-rule" aria-hidden="true" />
             <span className="logo-sub">INDIA</span>
           </Link>
-          <p>Considered Indian fashion, better discovery and a little more fit confidence.</p>
+          <p>{t("footer.tagline")}</p>
           <div className="footer-social">
             <a href="https://instagram.com" target="_blank" rel="noreferrer noopener" aria-label="Velora on Instagram"><Instagram size={16} /></a>
             <a href="https://facebook.com" target="_blank" rel="noreferrer noopener" aria-label="Velora on Facebook"><Facebook size={16} /></a>
             <a href="https://twitter.com" target="_blank" rel="noreferrer noopener" aria-label="Velora on X"><Twitter size={16} /></a>
           </div>
-          <small className="footer-note">
-            Demo storefront. Catalogue, reviews, sellers and orders are synthetic sample data. No real payments are collected.
-          </small>
+          <small className="footer-note">{t("footer.demoNote")}</small>
         </div>
         {columns.map((col) => (
           <div className="footer-col" key={col.title}>
@@ -86,14 +87,14 @@ export default function Footer() {
       </div>
 
       <div className="footer-bottom">
-        <span>© 2026 Velora Commerce Pvt Ltd (demo)</span>
+        <span>{t("footer.copyright")}</span>
         <div className="footer-legal">
-          <Link to="/policies/privacy">Privacy</Link>
-          <Link to="/policies/terms">Terms</Link>
-          <Link to="/policies/returns">Returns policy</Link>
-          <Link to="/help/grievance">Grievance</Link>
+          <Link to="/policies/privacy">{t("footer.privacy")}</Link>
+          <Link to="/policies/terms">{t("footer.terms")}</Link>
+          <Link to="/policies/returns">{t("footer.returnsPolicy")}</Link>
+          <Link to="/help/grievance">{t("footer.grievance")}</Link>
         </div>
-        <span>India · INR ₹</span>
+        <span>{t("footer.locale")}</span>
       </div>
     </footer>
   );

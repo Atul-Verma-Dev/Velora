@@ -5,13 +5,16 @@ import {
   ShoppingBag, Sparkles, Store, ShieldCheck, User, X,
 } from "lucide-react";
 import { useApp } from "../store/AppStore.jsx";
+import { useLanguage } from "../i18n/LanguageContext.jsx";
 import { categories } from "../data/catalog.js";
 import { departmentHref } from "../lib/format.js";
 import { Drawer, IconBtn } from "./ui.jsx";
+import LanguageSelector from "./LanguageSelector.jsx";
 
 const NAV = [
-  { label: "New in", to: "/new" },
+  { key: "newIn", label: "New in", to: "/new" },
   {
+    key: "women",
     label: "Women",
     to: "/shop?gender=Women",
     children: [
@@ -21,6 +24,7 @@ const NAV = [
     ],
   },
   {
+    key: "men",
     label: "Men",
     to: "/shop?gender=Men",
     children: [
@@ -28,10 +32,10 @@ const NAV = [
       { group: "More", links: ["Footwear", "Watches", "Caps & Scarves"] },
     ],
   },
-  { label: "Ethnic", to: "/shop?category=Ethnic%20Wear" },
-  { label: "Western", to: "/shop?category=Western%20Wear" },
-  { label: "Footwear", to: "/shop?category=Footwear" },
-  { label: "Accessories", to: "/shop?category=Accessories" },
+  { key: "ethnic", label: "Ethnic", to: "/shop?category=Ethnic%20Wear" },
+  { key: "western", label: "Western", to: "/shop?category=Western%20Wear" },
+  { key: "footwear", label: "Footwear", to: "/shop?category=Footwear" },
+  { key: "accessories", label: "Accessories", to: "/shop?category=Accessories" },
 ];
 
 // Mega-menu links must resolve to real catalogue filters (and respect the department).
@@ -55,6 +59,7 @@ function Logo({ onClick }) {
 
 export default function Header() {
   const { cart, wishlist, role, switchRole, user, notify, products } = useApp();
+  const { t } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [openNav, setOpenNav] = useState(null);
@@ -100,19 +105,19 @@ export default function Header() {
   };
 
   const accountLinks = [
-    { to: "/account", label: "Your account", icon: <User size={15} /> },
-    { to: "/account/orders", label: "Orders & returns", icon: <ShoppingBag size={15} /> },
-    { to: "/wishlist", label: "Wishlist", icon: <Heart size={15} /> },
-    { to: "/account/reviews", label: "Your reviews", icon: <Sparkles size={15} /> },
-    { to: "/help", label: "Help & support", icon: <ShieldCheck size={15} /> },
+    { to: "/account", key: "yourAccount", label: "Your account", icon: <User size={15} /> },
+    { to: "/account/orders", key: "orders", label: "Orders & returns", icon: <ShoppingBag size={15} /> },
+    { to: "/wishlist", key: "wishlist", label: "Wishlist", icon: <Heart size={15} /> },
+    { to: "/account/reviews", key: "reviews", label: "Your reviews", icon: <Sparkles size={15} /> },
+    { to: "/help", key: "help", label: "Help & support", icon: <ShieldCheck size={15} /> },
   ];
 
   return (
     <>
-      <a href="#main" className="skip-link">Skip to content</a>
+      <a href="#main" className="skip-link">{t("header.skip")}</a>
       <header className="site-header">
         <div className="header-main">
-          <IconBtn label="Open menu" className="mobile-only" onClick={() => setMenuOpen(true)}>
+          <IconBtn label={t("header.openMenu")} className="mobile-only" onClick={() => setMenuOpen(true)}>
             <Menu size={20} />
           </IconBtn>
           <Logo />
@@ -134,7 +139,7 @@ export default function Header() {
                     onFocus={() => setOpenNav(item.label)}
                     aria-expanded={openNav === item.label}
                   >
-                    {item.label} <ChevronDown size={12} aria-hidden="true" />
+                    {t(`nav.${item.key}`, item.label)} <ChevronDown size={12} aria-hidden="true" />
                   </Link>
                   {openNav === item.label && (
                     <div className="mega" role="group" aria-label={`${item.label} categories`}>
@@ -164,7 +169,7 @@ export default function Header() {
                   )}
                 </div>
               ) : (
-                <Link key={item.label} to={item.to} className="nav-link">{item.label}</Link>
+                <Link key={item.label} to={item.to} className="nav-link">{t(`nav.${item.key}`, item.label)}</Link>
               )
             )}
           </nav>
@@ -176,19 +181,19 @@ export default function Header() {
               onChange={(e) => { setQuery(e.target.value); setSuggestOpen(true); }}
               onFocus={() => setSuggestOpen(true)}
               onBlur={() => setTimeout(() => setSuggestOpen(false), 160)}
-              placeholder="Search styles, fabrics, occasions" enterKeyHint="search"
-              aria-label="Search Velora"
+              placeholder={t("header.searchPlaceholder")} enterKeyHint="search"
+              aria-label={t("header.ariaSearch")}
               autoComplete="off"
             />
             {query && (
-              <button type="button" className="search-clear" aria-label="Clear search" onClick={() => setQuery("")}>
+              <button type="button" className="search-clear" aria-label={t("header.clearSearch")} onClick={() => setQuery("")}>
                 <X size={13} />
               </button>
             )}
-            <button type="button" className="search-camera" aria-label="Search with an image" title="Search with an image" onClick={() => fileRef.current?.click()}>
+            <button type="button" className="search-camera" aria-label={t("header.searchImage")} title={t("header.searchImage")} onClick={() => fileRef.current?.click()}>
               <Camera size={16} />
             </button>
-            <button type="submit" className="search-go">Search</button>
+            <button type="submit" className="search-go">{t("header.search")}</button>
             <input
               ref={fileRef}
               type="file"
@@ -213,11 +218,12 @@ export default function Header() {
           </form>
 
           <div className="header-actions">
+            <LanguageSelector />
             <div className="account-anchor">
               <button
                 type="button"
                 className="icon-btn account-btn"
-                aria-label="Account and demo view"
+                aria-label={t("header.account")}
                 aria-expanded={accountOpen}
                 onClick={() => setAccountOpen((o) => !o)}
               >
@@ -238,7 +244,7 @@ export default function Header() {
                     <div className="account-links">
                       {accountLinks.map((l) => (
                         <Link key={l.to} to={l.to} onClick={() => setAccountOpen(false)}>
-                          {l.icon}{l.label}
+                          {l.icon}{t(`account.${l.key}`, l.label)}
                         </Link>
                       ))}
                       {role === "seller" && (
@@ -271,28 +277,28 @@ export default function Header() {
                 </>
               )}
             </div>
-            <Link to="/wishlist" className="icon-btn" aria-label={`Wishlist, ${wishlist.length} items`}>
+            <Link to="/wishlist" className="icon-btn" aria-label={`${t("header.wishlist")}, ${wishlist.length} items`}>
               <Heart size={19} />
               {wishlist.length > 0 && <span className="count bump" key={wishlist.length}>{wishlist.length}</span>}
             </Link>
-            <Link to="/cart" className="icon-btn bag-btn" aria-label={`Shopping bag, ${cartCount} items`}>
+            <Link to="/cart" className="icon-btn bag-btn" aria-label={`${t("header.bag")}, ${cartCount} items`}>
               <ShoppingBag size={19} />
               {cartCount > 0 && <span className="count bump" key={cartCount}>{cartCount}</span>}
-              <span className="action-label">Bag</span>
+              <span className="action-label">{t("header.bag")}</span>
             </Link>
           </div>
         </div>
       </header>
 
-      <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} title="Browse Velora" side="left">
+      <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} title={t("nav.browse")} side="left">
         <nav className="mobile-nav" aria-label="Mobile navigation">
           {NAV.map((item) => (
             <Link key={item.label} to={item.to} onClick={() => setMenuOpen(false)}>
-              {item.label}
+              {t(`nav.${item.key}`, item.label)}
             </Link>
           ))}
           <div className="mobile-nav-sub">
-            <span className="eyebrow">Departments</span>
+            <span className="eyebrow">{t("nav.departments")}</span>
             {categories.map((c) => (
               <Link key={c.slug} to={departmentHref(c.label)} onClick={() => setMenuOpen(false)}>
                 {c.label}<span>{c.tagline}</span>
@@ -300,24 +306,24 @@ export default function Header() {
             ))}
           </div>
           <div className="mobile-nav-sub">
-            <span className="eyebrow">Your account</span>
+            <span className="eyebrow">{t("nav.yourAccount")}</span>
             {accountLinks.map((l) => (
-              <Link key={l.to} to={l.to} onClick={() => setMenuOpen(false)}>{l.label}</Link>
+              <Link key={l.to} to={l.to} onClick={() => setMenuOpen(false)}>{t(`account.${l.key}`, l.label)}</Link>
             ))}
-            <Link to="/sell" onClick={() => setMenuOpen(false)}>Sell on Velora</Link>
+            <Link to="/sell" onClick={() => setMenuOpen(false)}>{t("account.sell")}</Link>
           </div>
         </nav>
       </Drawer>
 
       <nav className="bottom-nav" aria-label="Quick navigation">
-        <Link to="/" className={location.pathname === "/" ? "active" : ""}><Home size={19} /><span>Home</span></Link>
-        <Link to="/shop" className={location.pathname === "/shop" ? "active" : ""}><LayoutGrid size={19} /><span>Shop</span></Link>
-        <Link to="/search" className={location.pathname === "/search" ? "active" : ""}><Search size={19} /><span>Search</span></Link>
+        <Link to="/" className={location.pathname === "/" ? "active" : ""}><Home size={19} /><span>{t("bottomNav.home")}</span></Link>
+        <Link to="/shop" className={location.pathname === "/shop" ? "active" : ""}><LayoutGrid size={19} /><span>{t("bottomNav.shop")}</span></Link>
+        <Link to="/search" className={location.pathname === "/search" ? "active" : ""}><Search size={19} /><span>{t("bottomNav.search")}</span></Link>
         <Link to="/wishlist" className={location.pathname === "/wishlist" ? "active" : ""}>
-          <Heart size={19} /><span>Wishlist</span>{wishlist.length > 0 && <i>{wishlist.length}</i>}
+          <Heart size={19} /><span>{t("bottomNav.wishlist")}</span>{wishlist.length > 0 && <i>{wishlist.length}</i>}
         </Link>
         <Link to="/cart" className={location.pathname === "/cart" ? "active" : ""}>
-          <ShoppingBag size={19} /><span>Bag</span>{cartCount > 0 && <i>{cartCount}</i>}
+          <ShoppingBag size={19} /><span>{t("bottomNav.bag")}</span>{cartCount > 0 && <i>{cartCount}</i>}
         </Link>
       </nav>
     </>

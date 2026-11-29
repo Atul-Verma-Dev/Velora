@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Heart, Plus, Ruler, ShoppingBag, Sparkles, X } from "lucide-react";
 import { useApp } from "../store/AppStore.jsx";
+import { useLanguage } from "../i18n/LanguageContext.jsx";
 import { discountPct, money, productPath } from "../lib/format.js";
 import { stockForSize } from "../data/catalog.js";
 import { fitProfileFor } from "../lib/fit.js";
@@ -9,6 +10,7 @@ import { Badge, RatingPill } from "./ui.jsx";
 
 export default function ProductCard({ product, compact = false }) {
   const { toggleWish, wishlist, addToCart, fitProfile } = useApp();
+  const { t, tr } = useLanguage();
   const [sizeOpen, setSizeOpen] = useState(false);
   const mediaRef = useRef(null);
   const canHover = () => window.matchMedia("(hover: hover)").matches && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -44,16 +46,16 @@ export default function ProductCard({ product, compact = false }) {
         </Link>
         <span className="card-glare" aria-hidden="true" />
         <div className="card-badges">
-          {product.isFeatured && <Badge tone="ink">Bestseller</Badge>}
-          {product.addedDaysAgo <= 14 && <Badge tone="light">New</Badge>}
-          {off >= 30 && <Badge tone="accent">{off}% off</Badge>}
-          {lowStock && !soldOut && <Badge tone="coral">Only {product.stock} left</Badge>}
-          {soldOut && <Badge tone="neutral">Sold out</Badge>}
+          {product.isFeatured && <Badge tone="ink">{t("card.bestseller")}</Badge>}
+          {product.addedDaysAgo <= 14 && <Badge tone="light">{t("card.new")}</Badge>}
+          {off >= 30 && <Badge tone="accent">{off}{t("card.off")}</Badge>}
+          {lowStock && !soldOut && <Badge tone="coral">{t("card.only")} {product.stock} {t("card.left")}</Badge>}
+          {soldOut && <Badge tone="neutral">{t("card.soldOut")}</Badge>}
         </div>
         <button
           type="button"
           className={`wish-btn${wished ? " active" : ""}`}
-          aria-label={wished ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
+          aria-label={wished ? `${t("card.removeWishlist")} — ${product.name}` : `${t("card.saveWishlist")} — ${product.name}`}
           aria-pressed={wished}
           onClick={() => toggleWish(product.id)}
         >
@@ -62,8 +64,8 @@ export default function ProductCard({ product, compact = false }) {
         {!soldOut && (
           <div className={`quick-add-wrap${sizeOpen ? " open" : ""}`}>
             {sizeOpen ? (
-              <div className="quick-sizes" role="group" aria-label={`Choose a size for ${product.name}`}>
-                <span className="quick-sizes-label">Select size</span>
+              <div className="quick-sizes" role="group" aria-label={`${t("card.chooseSize")} ${product.name}`}>
+                <span className="quick-sizes-label">{t("card.selectSize")}</span>
                 <div className="quick-size-row">
                   {product.sizes.map((s) => {
                     const out = stockForSize(product, s) === 0;
@@ -72,7 +74,7 @@ export default function ProductCard({ product, compact = false }) {
                         key={s}
                         type="button"
                         disabled={out}
-                        title={out ? "Out of stock" : `Add ${s}`}
+                        title={out ? t("card.outOfStock") : `${t("card.add")} ${s}`}
                         onClick={() => quickAdd(s)}
                       >
                         {s}
@@ -80,7 +82,7 @@ export default function ProductCard({ product, compact = false }) {
                     );
                   })}
                 </div>
-                <button type="button" className="quick-close" aria-label="Close size picker" onClick={() => setSizeOpen(false)}>
+                <button type="button" className="quick-close" aria-label={t("card.closeSizes")} onClick={() => setSizeOpen(false)}>
                   <X size={13} />
                 </button>
               </div>
@@ -88,11 +90,11 @@ export default function ProductCard({ product, compact = false }) {
               <button
                 type="button"
                 className="quick-add"
-                aria-label={`Quick add ${product.name}`}
+                aria-label={`${t("product.quickAdd")} — ${product.name}`}
                 onClick={() => (product.sizes.length === 1 ? addToCart(product, product.sizes[0], 1) : setSizeOpen(true))}
               >
                 <Plus size={16} />
-                <span>Quick add</span>
+                <span>{t("product.quickAdd")}</span>
               </button>
             )}
           </div>
@@ -104,23 +106,23 @@ export default function ProductCard({ product, compact = false }) {
           <span className="card-brand">{product.brand}</span>
           <RatingPill value={product.rating} count={product.reviewCount} />
         </div>
-        <h3><Link to={productPath(product)}>{product.name}</Link></h3>
-        <p className="card-sub">{product.color} · {product.fabric}</p>
+        <h3><Link to={productPath(product)}>{tr(product.name)}</Link></h3>
+        <p className="card-sub">{tr(product.color)} · {tr(product.fabric)}</p>
         <div className="card-price">
           <b>{money(product.price)}</b>
           {product.mrp > product.price && <del>{money(product.mrp)}</del>}
-          {off > 0 && <span className="off">{off}% off</span>}
+          {off > 0 && <span className="off">{off}{t("card.off")}</span>}
         </div>
         {fit && fit.ranked?.length > 0 && (
           <div className="card-fit">
             <Ruler size={12} aria-hidden="true" />
-            <span>Your size <b>{fit.size}</b> · {fit.confidence.toLowerCase()}</span>
+            <span>{t("card.yourSize")} <b>{fit.size}</b> · {t(`confidence.${fit.confidence}`, fit.confidence).toLowerCase()}</span>
           </div>
         )}
         {compact && (
           <div className="card-actions">
             <button type="button" onClick={() => (product.sizes.length === 1 ? addToCart(product, product.sizes[0], 1) : setSizeOpen(true))} disabled={soldOut}>
-              <ShoppingBag size={13} /> Add to bag
+              <ShoppingBag size={13} /> {t("product.addToBag")}
             </button>
           </div>
         )}
@@ -137,7 +139,7 @@ export function ProductGrid({ products, columns = 4 }) {
   );
 }
 
-export function ProductShelf({ products, title, caption, to, actionLabel = "View all" }) {
+export function ProductShelf({ products, title, caption, to, actionLabel }) {
   if (!products.length) return null;
   return (
     <section className="shelf">

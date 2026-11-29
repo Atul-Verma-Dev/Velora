@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowRight, Check, Package, Printer, Truck } from "lucide-react";
 import { useApp } from "../store/AppStore.jsx";
+import { useLanguage } from "../i18n/LanguageContext.jsx";
 import { money } from "../lib/format.js";
 import { Badge, Btn, EmptyState } from "../components/ui.jsx";
 import { Confetti } from "../components/fx.jsx";
@@ -9,6 +10,7 @@ import { Confetti } from "../components/fx.jsx";
 export default function OrderConfirmation() {
   const { id } = useParams();
   const { orders } = useApp();
+  const { t, tr } = useLanguage();
   const order = orders.find((o) => o.id === id);
   // Celebrate once per order — revisiting the page later stays calm.
   const celebrate = useMemo(() => {
@@ -26,9 +28,9 @@ export default function OrderConfirmation() {
       <main id="main" className="page-shell">
         <EmptyState
           icon={<Package size={22} />}
-          title="We couldn't find that order"
-          body="It may belong to a different demo session. Try your order history."
-          action={<Btn to="/account/orders" variant="dark">Go to order history</Btn>}
+          title={t("confirm.notFound")}
+          body={t("confirm.notFoundBody")}
+          action={<Btn to="/account/orders" variant="dark">{t("confirm.goHistory")}</Btn>}
         />
       </main>
     );
@@ -38,60 +40,56 @@ export default function OrderConfirmation() {
     <main id="main" className="page-shell confirmation">
       <Confetti run={celebrate} />
       <div className="confirm-mark"><Check size={26} /></div>
-      <span className="eyebrow">DEMO ORDER PLACED</span>
-      <h1>Good choice.<br /><em>Here's what happens next.</em></h1>
+      <span className="eyebrow">{t("confirm.placed")}</span>
+      <h1>{t("confirm.title")}<br /><em>{t("confirm.accent")}</em></h1>
       <p className="confirm-lede">
-        Order <b>{order.id}</b> has been recorded in this browser. This is a demo checkout — no payment was taken
-        and no real shipment will be created.
+        {t("confirm.ledeStart")} <b>{order.id}</b> {t("confirm.ledeBody")}
       </p>
 
       <div className="confirm-layout">
         <div className="summary-card confirm-card">
           <div className="confirm-card-head">
-            <div><span className="eyebrow">ORDER</span><b>{order.id}</b></div>
+            <div><span className="eyebrow">{t("confirm.order")}</span><b>{order.id}</b></div>
             <Badge tone="warning">{order.status}</Badge>
           </div>
           <div className="confirm-items">
             {order.items.map((i) => (
               <div key={`${i.id}-${i.size}`}>
                 <img src={i.image} alt="" />
-                <span><b>{i.name}</b><small>{i.brand} · {i.size} · ×{i.qty}</small><small>Sold by {i.sellerName}</small></span>
+                <span><b>{tr(i.name)}</b><small>{i.brand} · {i.size} · ×{i.qty}</small><small>{t("confirm.soldBy")} {i.sellerName}</small></span>
                 <b>{money(i.price * i.qty)}</b>
               </div>
             ))}
           </div>
-          <div className="summary-line"><span>Total paid at delivery / demo</span><b>{money(order.total)}</b></div>
-          <div className="summary-line"><span>Payment</span><b>{order.payment}</b></div>
-          <div className="summary-line"><span>Delivery</span><b>{order.delivery}</b></div>
+          <div className="summary-line"><span>{t("confirm.totalPaid")}</span><b>{money(order.total)}</b></div>
+          <div className="summary-line"><span>{t("confirm.payment")}</span><b>{order.payment}</b></div>
+          <div className="summary-line"><span>{t("confirm.delivery")}</span><b>{order.delivery}</b></div>
         </div>
 
         <div className="confirm-side">
           <div className="confirm-next">
-            <span className="eyebrow"><Truck size={12} /> DELIVERING TO</span>
+            <span className="eyebrow"><Truck size={12} /> {t("confirm.deliveringTo")}</span>
             <p>{order.address}</p>
             <small>{order.contact}</small>
           </div>
           <div className="confirm-next">
-            <span className="eyebrow">WHAT'S NEXT</span>
+            <span className="eyebrow">{t("confirm.whatsNext")}</span>
             <ul>
-              <li>The seller confirms the order within 24 hours.</li>
-              <li>You'll see status updates in your account.</li>
-              <li>Returns are available within 7 days of delivery.</li>
+              <li>{t("confirm.next1")}</li>
+              <li>{t("confirm.next2")}</li>
+              <li>{t("confirm.next3")}</li>
             </ul>
           </div>
           <div className="confirm-actions">
-            <Btn to={`/account/orders/${order.id}`} variant="dark" iconRight={<ArrowRight size={15} />}>View order details</Btn>
-            <Btn to="/shop" variant="outline">Continue shopping</Btn>
+            <Btn to={`/account/orders/${order.id}`} variant="dark" iconRight={<ArrowRight size={15} />}>{t("confirm.viewDetails")}</Btn>
+            <Btn to="/shop" variant="outline">{t("confirm.continue")}</Btn>
           </div>
           <button type="button" className="print-link" onClick={() => window.print()}>
-            <Printer size={13} /> Print this confirmation
+            <Printer size={13} /> {t("confirm.print")}
           </button>
         </div>
       </div>
-      <p className="demo-footnote">
-        Demo storefront: catalogue, seller and review data are synthetic. No payment, fulfilment or stock reservation
-        occurred on a server.
-      </p>
+      <p className="demo-footnote">{t("confirm.footnote")}</p>
     </main>
   );
 }

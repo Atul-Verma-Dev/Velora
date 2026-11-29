@@ -98,6 +98,84 @@ def list_products(
     return rows
 
 
+def search_products(
+    *,
+    q: str = "",
+    category: str | None = None,
+    subcategory: str | None = None,
+    gender: str | None = None,
+    colour_family: str | None = None,
+    occasion: str | None = None,
+    max_price: float | None = None,
+    min_price: float | None = None,
+    status: str = "live",
+    in_stock: bool = True,
+    limit: int = 60,
+    offset: int = 0,
+):
+    """Search the catalogue with the structured constraints applied in SQL.
+
+    Every user-supplied value is bound as a parameter — nothing is interpolated
+    into the SQL string. Filtering happens in the database before the row limit
+    is applied, so a price ceiling or category constraint can never be bypassed
+    by a truncated result set.
+    """
+    conditions = ["status = %s"]
+    params: list = [status]
+    if q:
+        conditions.append(
+            "(name ILIKE %s OR brand ILIKE %s OR category ILIKE %s"
+            " OR subcategory ILIKE %s OR colour ILIKE %s OR description ILIKE %s)"
+        )
+        like = f"%{q}%"
+        params.extend([like] * 6)
+    if category:
+        conditions.append("category = %s")
+        params.append(category)
+    if subcategory:
+        conditions.append("subcategory = %s")
+        params.append(subcategory)
+    if gender:
+        conditions.append("(gender = %s OR gender = 'Unisex')")
+        params.append(gender)
+    if colour_family:
+        conditions.append("colour_family = %s")
+        params.append(colour_family)
+    if occasion:
+        conditions.append("%s = ANY(occasion)")
+        params.append(occasion)
+    if max_price is not None:
+        conditions.append("price <= %s")
+        params.append(max_price)
+    if min_price is not None:
+        conditions.append("price >= %s")
+        params.append(min_price)
+    if in_stock:
+        conditions.append("stock > 0")
+    where = " AND ".join(conditions)
+    with db_cursor() as cur:
+        cur.execute(
+            f"""
+            SELECT sku, name, brand, gender, category, subcategory, colour, colour_family,
+                   colour_hex, fabric, pattern, neckline, sleeve, fit, fit_ease, stretch,
+                   length, occasion, care, origin, description, tags, image_url, images,
+                   mrp, price, cogs, marginal_shipping, stock, days_in_inventory,
+                   units_sold_30d, seller_id, status, is_featured, added_days_ago,
+                   embedding
+            FROM products
+            WHERE {where}
+            ORDER BY is_featured DESC, units_sold_30d DESC
+            LIMIT %s OFFSET %s
+            """,
+            (*params, limit, offset),
+        )
+        rows = cur.fetchall()
+    sizes_by_sku = get_product_sizes([row["sku"] for row in rows])
+    for row in rows:
+        row["sizes"] = sizes_by_sku.get(row["sku"], [])
+    return rows
+
+
 def get_product_size_list(sku: str) -> list[dict]:
     """Return [{size, stock}, ...] for a single product."""
     return get_product_sizes([sku]).get(sku, [])

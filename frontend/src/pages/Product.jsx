@@ -1,16 +1,18 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
-  AlertCircle, ArrowRight, ArrowUpRight, BadgeCheck, Check, ChevronDown, Heart, Maximize2,
-  Minus, Package, Plus, Ruler, ScanFace, Send, ShieldCheck, ShoppingBag, Sparkles, Star,
-  Store, ThumbsUp, Truck, ZoomIn,
+  AlertCircle, ArrowRight, ArrowUpRight, BadgeCheck, Camera, Check, ChevronDown, Heart,
+  Maximize2, Minus, Package, Plus, Ruler, ScanFace, Send, ShieldCheck, ShoppingBag, Sparkles,
+  Star, Store, ThumbsUp, Truck, ZoomIn,
 } from "lucide-react";
 import { useApp } from "../store/AppStore.jsx";
+import { useLanguage } from "../i18n/LanguageContext.jsx";
 import { stockForSize } from "../data/catalog.js";
 import { discountPct, findProduct, money, pincodeEta, productPath } from "../lib/format.js";
 import { fitProfileFor, garmentSpec, sizeChart } from "../lib/fit.js";
 import { fitRecommend, backendEnabled as fitBackendEnabled } from "../lib/api/fit.js";
 import { reviewSummary } from "../data/reviews.js";
+import { createReview, listReviews, reviewsBackendEnabled } from "../lib/api/reviews.js";
 import ProductCard from "../components/ProductCard.jsx";
 import {
   Accordion, Badge, Breadcrumbs, Btn, Chip, EmptyState, Field, InfoNote, Modal, RatingPill,
@@ -20,67 +22,167 @@ import {
 const firstAvailableSize = (product) =>
   product?.sizes?.find((s) => stockForSize(product, s) > 0) || product?.sizes?.[0] || "";
 
-function ReviewForm({ product, onDone }) {
-  const { addReview } = useApp();
+// Stored values stay English (they are the review data contract); only the
+// labels shown to the shopper are translated.
+const FIT_OPTIONS = [
+  ["Very tight", "pdp.veryTight"],
+  ["Slightly tight", "pdp.slightlyTight"],
+  ["Just right", "pdp.justRight"],
+  ["Slightly loose", "pdp.slightlyLoose"],
+  ["Very loose", "pdp.veryLoose"],
+];
+
+function ReviewForm({ product, onSaved }) {
+  const { addReview, notify, user } = useApp();
+  const { t } = useLanguage();
   const [rating, setRating] = useState(5);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [fit, setFit] = useState("Just right");
   const [sizeWorn, setSizeWorn] = useState(product.sizes[0]);
   const [anonymous, setAnonymous] = useState(false);
+  const [photo, setPhoto] = useState(null);
+  const [preview, setPreview] = useState("");
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  const submit = (e) => {
-    e.preventDefault();
-    if (body.trim().length < 12) {
-      setError("Please write at least a sentence about the piece.");
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+
+  const clearPhoto = () => {
+    setPhoto(null);
+    setPreview("");
+  };
+
+  const pickPhoto = (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setError(t("pdp.photoType"));
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setError(t("pdp.photoSize"));
       return;
     }
     setError("");
-    const entry = addReview(product.id, { rating, title, body, fit, sizeWorn, anonymous });
-    if (!entry) return;
-    setTitle(""); setBody("");
-    onDone?.();
+    setPhoto(file);
+    setPreview(URL.createObjectURL(file));
+  };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (body.trim().length < 12) {
+      setError(t("pdp.reviewTooShort"));
+      return;
+    }
+    setError("");
+    setSaving(true);
+    try {
+      let saved = null;
+      if (reviewsBackendEnabled()) {
+        saved = await createReview(
+          {
+            sku: product.id,
+            rating,
+            title,
+            body,
+            user_id: user.id,
+            author_name: user.name,
+            fit,
+            size_worn: sizeWorn,
+            anonymous,
+          },
+          photo,
+        );
+      }
+      // Mirror into the local store so "Your reviews" in the account lists it too.
+      addReview(product.id, {
+        id: saved?.id,
+        rating,
+        title,
+        body,
+        fit,
+        sizeWorn,
+        anonymous,
+        photo: saved?.photo || "",
+        status: saved ? "approved" : "pending",
+        silent: true,
+      });
+      notify(t(saved ? "pdp.reviewSaved" : "pdp.reviewPending"));
+      setTitle("");
+      setBody("");
+      clearPhoto();
+      onSaved?.();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <form className="review-form" onSubmit={submit}>
       <div className="review-form-head">
-        <b>Write a review</b>
-        <span>Published after moderation · one review per delivered order</span>
+        <b>{t("pdp.writeHead")}</b>
+        <span>{t("pdp.publishedAfterModeration")}</span>
       </div>
-      <div className="rating-picker" role="group" aria-label="Your rating">
+      <div className="rating-picker" role="group" aria-label={t("pdp.yourRating")}>
         {[1, 2, 3, 4, 5].map((n) => (
-          <button type="button" key={n} aria-label={`${n} star${n > 1 ? "s" : ""}`} aria-pressed={rating >= n} onClick={() => setRating(n)}>
+          <button type="button" key={n} aria-label={`${n} ${n > 1 ? t("pdp.starsPlural") : t("pdp.stars")}`} aria-pressed={rating >= n} onClick={() => setRating(n)}>
             <Star size={20} fill={rating >= n ? "currentColor" : "none"} />
           </button>
         ))}
         <span>{rating} / 5</span>
       </div>
       <div className="form-row">
-        <Field label="Size worn">
+        <Field label={t("pdp.sizeWorn")}>
           <select value={sizeWorn} onChange={(e) => setSizeWorn(e.target.value)}>
             {product.sizes.map((s) => <option key={s}>{s}</option>)}
           </select>
         </Field>
-        <Field label="How did it fit?">
+        <Field label={t("pdp.howFit")}>
           <select value={fit} onChange={(e) => setFit(e.target.value)}>
-            {["Very tight", "Slightly tight", "Just right", "Slightly loose", "Very loose"].map((f) => <option key={f}>{f}</option>)}
+            {FIT_OPTIONS.map(([value, key]) => <option key={value} value={value}>{t(key)}</option>)}
           </select>
         </Field>
       </div>
-      <Field label="Review title">
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Sum it up in a line" maxLength={80} />
+      <Field label={t("pdp.reviewTitle")}>
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("pdp.reviewTitlePlaceholder")} maxLength={80} />
       </Field>
-      <Field label="Your review" required error={error} hint="Fabric, fit, finish, colour accuracy — what would help another shopper?">
-        <textarea rows={4} value={body} onChange={(e) => setBody(e.target.value)} placeholder="What did you notice when it arrived and after wearing it?" maxLength={1200} />
+      <Field label={t("pdp.yourReview")} required error={error} hint={t("pdp.reviewHint")}>
+        <textarea rows={4} value={body} onChange={(e) => setBody(e.target.value)} placeholder={t("pdp.reviewPlaceholder")} maxLength={1200} />
       </Field>
+      <div className="review-photo-field">
+        <div className="review-photo-head">
+          <b>{t("pdp.attachPhoto")}</b>
+          <small>{t("pdp.attachPhotoHint")}</small>
+        </div>
+        {preview ? (
+          <div className="review-photo-preview">
+            <img src={preview} alt={t("pdp.attachPhoto")} />
+            <button type="button" className="review-photo-remove" onClick={clearPhoto}>
+              {t("pdp.removePhoto")}
+            </button>
+          </div>
+        ) : (
+          <label className="review-photo-drop">
+            <Camera size={16} />
+            <span>{t("pdp.attachPhoto")}</span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={pickPhoto}
+            />
+          </label>
+        )}
+      </div>
       <label className="check-inline">
         <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} />
-        <span>Post as “Anonymous shopper”</span>
+        <span>{t("pdp.postAnon")}</span>
       </label>
-      <button type="submit" className="btn btn-dark">
-        Submit review <Send size={14} />
+      <button type="submit" className="btn btn-dark" disabled={saving}>
+        {saving ? t("pdp.saving") : t("pdp.submitReview")} <Send size={14} />
       </button>
     </form>
   );
@@ -90,9 +192,10 @@ export default function Product() {
   const { id } = useParams();
   const nav = useNavigate();
   const {
-    products, reviews, addToCart, toggleWish, wishlist, fitProfile, orders, markViewed,
+    products, reviews, addToCart, toggleWish, wishlist, fitProfile, markViewed,
     flagReview, sellerRespond, notify, user,
   } = useApp();
+  const { t, tr } = useLanguage();
   const product = findProduct(products, id);
 
   const [size, setSize] = useState(() => firstAvailableSize(product));
@@ -110,6 +213,8 @@ export default function Product() {
   const [backendFitLoading, setBackendFitLoading] = useState(false);
   const [backendFitError, setBackendFitError] = useState(null);
   const [backendFitResult, setBackendFitResult] = useState(null);
+  const [remoteReviews, setRemoteReviews] = useState([]);
+  const [reviewReload, setReviewReload] = useState(0);
 
   const productId = product?.id;
   useEffect(() => {
@@ -122,6 +227,20 @@ export default function Product() {
     if (productId) markViewed(productId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId, markViewed]);
+
+  // Published reviews live in the backend. Seeded demo reviews stay in the local
+  // store, and a review this shopper just posted is mirrored into it too.
+  useEffect(() => {
+    if (!productId || !reviewsBackendEnabled()) {
+      setRemoteReviews([]);
+      return;
+    }
+    let cancelled = false;
+    listReviews(productId)
+      .then((items) => { if (!cancelled) setRemoteReviews(items); })
+      .catch(() => { if (!cancelled) setRemoteReviews([]); });
+    return () => { cancelled = true; };
+  }, [productId, reviewReload]);
 
   // Fetch a backend fit recommendation when backend mode is explicitly enabled.
   useEffect(() => {
@@ -164,16 +283,24 @@ export default function Product() {
       <main id="main" className="page-shell">
         <EmptyState
           icon={<Package size={22} />}
-          title="That piece isn't here"
-          body="The listing may have been removed or the link is wrong."
-          action={<Btn to="/shop" variant="dark">Browse the catalogue</Btn>}
+          title={t("pdp.notFoundTitle")}
+          body={t("pdp.notFoundBody")}
+          action={<Btn to="/shop" variant="dark">{t("pdp.browseCatalogue")}</Btn>}
         />
       </main>
     );
   }
 
-  const approved = (reviews[product.id] || []).filter((r) => r.status === "approved");
-  const summary = reviewSummary(reviews[product.id]);
+  const localReviews = reviews[product.id] || [];
+  const remoteUserIds = new Set(remoteReviews.map((r) => r.userId).filter(Boolean));
+  // Remote copies win over the local mirror of the same shopper's review.
+  const approved = [
+    ...remoteReviews,
+    ...localReviews.filter(
+      (r) => r.status === "approved" && !(r.userId && remoteUserIds.has(r.userId)),
+    ),
+  ];
+  const summary = reviewSummary(approved);
   // Use the computed review average as the display rating when the catalogue
   // rating is a placeholder (backend-loaded products have no rating column).
   const displayRating = product.rating > 0 ? product.rating : summary?.average || product.rating;
@@ -183,10 +310,9 @@ export default function Product() {
   const fit = fitBackendEnabled() ? backendFitResult : fitProfileFor(product, fitProfile);
   const chart = sizeChart(product);
   const seller = product.sellerName;
-  const deliveredOrder = orders.find(
-    (o) => o.userId === user.id && o.status === "Delivered" && o.items.some((i) => i.id === product.id)
-  );
-  const alreadyReviewed = (reviews[product.id] || []).some((r) => r.userId === user.id || (!r.userId && r.name === user.name));
+  const alreadyReviewed =
+    remoteReviews.some((r) => r.userId === user.id) ||
+    localReviews.some((r) => r.userId === user.id || (!r.userId && r.name === user.name));
   const ratingBuckets = [5, 4, 3, 2, 1].map((star) => ({
     star,
     count: approved.filter((r) => r.rating === star).length,
@@ -200,27 +326,27 @@ export default function Product() {
     .slice(0, 4);
 
   const views = [
-    { label: "Front", style: {} },
-    { label: "Detail", style: { transform: "scale(1.7)", transformOrigin: "50% 35%" } },
-    { label: "Fabric", style: { transform: "scale(2.1)", transformOrigin: "65% 65%" } },
+    { label: t("pdp.front"), style: {} },
+    { label: t("pdp.detail"), style: { transform: "scale(1.7)", transformOrigin: "50% 35%" } },
+    { label: t("pdp.fabricView"), style: { transform: "scale(2.1)", transformOrigin: "65% 65%" } },
   ];
 
   const runPincode = (e) => {
     e.preventDefault();
     const result = pincodeEta(pincode);
-    setEta(result || "Please enter a valid 6-digit pincode.");
+    setEta(result || t("pdp.invalidPincode"));
   };
 
   const add = () => {
     if (!sizeStock) {
-      notify("Choose an available size first.", "error");
+      notify(t("pdp.selectSizeShort"), "error");
       return;
     }
     addToCart(product, size, qty);
   };
   const buyNow = () => {
     if (!sizeStock) {
-      notify("Choose an available size first.", "error");
+      notify(t("pdp.selectSizeShort"), "error");
       return;
     }
     if (addToCart(product, size, qty)) nav("/checkout");
@@ -237,30 +363,30 @@ export default function Product() {
     <main id="main" className="page-shell product-page">
       <Breadcrumbs
         items={[
-          { label: "Home", to: "/" },
-          { label: product.gender === "Men" ? "Men" : product.gender === "Women" ? "Women" : "Shop", to: `/shop?gender=${product.gender}` },
+          { label: t("bottomNav.home"), to: "/" },
+          { label: product.gender === "Men" ? t("gender.Men") : product.gender === "Women" ? t("gender.Women") : t("bottomNav.shop"), to: `/shop?gender=${product.gender}` },
           { label: product.category, to: `/shop?category=${encodeURIComponent(product.category)}` },
-          { label: product.name },
+          { label: tr(product.name) },
         ]}
       />
 
       <div className="product-layout">
-        <section className="gallery" aria-label="Product images">
+        <section className="gallery" aria-label={t("pdp.imagesAria")}>
           <div className={`gallery-main${zoom ? " zoomed" : ""}`}>
-            <button type="button" className="gallery-image-btn" onClick={() => setLightbox(true)} aria-label="Open larger image">
+            <button type="button" className="gallery-image-btn" onClick={() => setLightbox(true)} aria-label={t("pdp.openImage")}>
               <img
                 src={product.image}
-                alt={`${product.name} — ${views[activeView].label} view`}
+                alt={`${product.name} — ${views[activeView].label}`}
                 style={views[activeView].style}
                 width="800"
                 height="1066"
               />
             </button>
             <div className="gallery-tools">
-              <button type="button" onClick={() => setZoom((z) => !z)} aria-pressed={zoom} title="Toggle zoom">
-                <ZoomIn size={16} /> Zoom
+              <button type="button" onClick={() => setZoom((z) => !z)} aria-pressed={zoom} title={t("pdp.toggleZoom")}>
+                <ZoomIn size={16} /> {t("pdp.zoom")}
               </button>
-              <button type="button" onClick={() => setLightbox(true)} title="Expand image">
+              <button type="button" onClick={() => setLightbox(true)} title={t("pdp.expand")}>
                 <Maximize2 size={15} />
               </button>
             </div>
@@ -271,7 +397,7 @@ export default function Product() {
                   type="button"
                   className={activeView === i ? "active" : ""}
                   onClick={() => setActiveView(i)}
-                  aria-label={`Show ${v.label} view`}
+                  aria-label={`${t("pdp.show")} ${v.label} ${t("pdp.view")}`}
                   aria-pressed={activeView === i}
                 >
                   <img src={product.image} alt="" style={v.style} />
@@ -279,7 +405,7 @@ export default function Product() {
                 </button>
               ))}
             </div>
-            <p className="gallery-caption">Product reference {product.id} · {seller}</p>
+            <p className="gallery-caption">{t("pdp.reference")} {product.id} · {seller}</p>
           </div>
         </section>
 
@@ -288,42 +414,42 @@ export default function Product() {
             <Link to={`/shop?brand=${encodeURIComponent(product.brand)}`} className="product-brand">{product.brand}</Link>
             <span className="product-sku">SKU {product.id}</span>
           </div>
-          <h1>{product.name}</h1>
+          <h1>{tr(product.name)}</h1>
           <div className="product-rating-line">
             <RatingPill value={displayRating} count={product.reviewCount} />
-            <a href="#reviews">{product.reviewCount} ratings · {(reviewSummary(reviews[product.id])?.count || 0)} written reviews</a>
-            <span className="product-gender">{product.gender}</span>
+            <a href="#reviews">{t("pdp.ratingsPattern").replace("{n}", String(product.reviewCount)).replace("{m}", String(reviewSummary(reviews[product.id])?.count || 0))}</a>
+            <span className="product-gender">{t(`gender.${product.gender}`, product.gender)}</span>
           </div>
 
           <div className="price-block">
             <div className="price-line">
               <b>{money(product.price)}</b>
               {product.mrp > product.price && <del>{money(product.mrp)}</del>}
-              {off > 0 && <span className="off">{off}% off</span>}
+              {off > 0 && <span className="off">{off}{t("card.off")}</span>}
             </div>
-            <p className="tax-line">Inclusive of all taxes · MRP is the maximum retail price</p>
+            <p className="tax-line">{t("pdp.inclusive")}</p>
             <div className="offer-line">
               <Sparkles size={13} />
-              <span>Extra 10% off with code <b>VELORA10</b> on bags of ₹1,999 or more.</span>
+              <span>{t("pdp.offerPre")} <b>VELORA10</b> {t("pdp.offerPost")}</span>
             </div>
           </div>
 
           <div className="variant-block">
             <div className="variant-head">
-              <b>Colour</b>
-              <span>{product.color}</span>
+              <b>{t("pdp.colour")}</b>
+              <span>{tr(product.color)}</span>
             </div>
             <div className="colour-swatches">
               <button type="button" className="swatch active" title={product.color} aria-label={product.color} aria-pressed="true">
                 <span style={{ background: product.colorHex }} />
               </button>
-              <small>This style is available in one colourway.</small>
+              <small>{t("pdp.oneColourway")}</small>
             </div>
 
             <div className="variant-head size-head">
-              <b>Select size</b>
+              <b>{t("pdp.selectSize")}</b>
               <button type="button" className="text-link" onClick={() => setSizeGuide(true)}>
-                <Ruler size={13} /> Size guide
+                <Ruler size={13} /> {t("pdp.sizeGuide")}
               </button>
             </div>
             <div className="size-options">
@@ -339,7 +465,7 @@ export default function Product() {
                       setQty((q) => Math.min(q, Math.max(1, stockForSize(product, s))));
                     }}
                     aria-pressed={size === s}
-                    aria-label={`Size ${s}${out ? " (out of stock)" : ""}`}
+                    aria-label={`${t("pdp.size")} ${s}${out ? ` (${t("card.outOfStock")})` : ""}`}
                   >
                     {s}
                   </button>
@@ -348,23 +474,25 @@ export default function Product() {
             </div>
             {fitProfile && fit?.ranked?.length > 0 && (
               <p className="fit-hint-inline">
-                <Ruler size={13} /> Your fit profile suggests <b>{fit.size}</b>.{" "}
-                {size !== fit.size && <button type="button" onClick={() => setSize(fit.size)}>Use {fit.size}</button>}
+                <Ruler size={13} /> {t("pdp.fitSuggests")} <b>{fit.size}</b>.{" "}
+                {size !== fit.size && <button type="button" onClick={() => setSize(fit.size)}>{t("pdp.use")} {fit.size}</button>}
               </p>
             )}
             {fitBackendEnabled() && backendFitLoading && (
-              <p className="fit-hint-inline"><Ruler size={13} /> Fetching fit recommendation from server…</p>
+              <p className="fit-hint-inline"><Ruler size={13} /> {t("pdp.fetchingFit")}</p>
             )}
             {fitBackendEnabled() && backendFitError && !backendFitLoading && (
-              <p className="fit-hint-inline is-error"><Ruler size={13} /> Fit recommendation unavailable: {backendFitError}</p>
+              <p className="fit-hint-inline is-error"><Ruler size={13} /> {t("pdp.fitUnavailable")}: {backendFitError}</p>
             )}
             <div className="stock-line">
               {sizeStock > 0 ? (
-                <span className={sizeStock <= 3 ? "stock-low" : "stock-good"}><i />{sizeStock <= 3 ? `Only ${sizeStock} left in ${size}` : `In stock · ${sizeStock} available in ${size}`}</span>
+                <span className={sizeStock <= 3 ? "stock-low" : "stock-good"}><i />{sizeStock <= 3
+                  ? t("pdp.onlyLeftInPattern").replace("{n}", String(sizeStock)).replace("{size}", size)
+                  : t("pdp.inStockPattern").replace("{n}", String(sizeStock)).replace("{size}", size)}</span>
               ) : (
-                <span className="stock-out"><i />{size} is out of stock</span>
+                <span className="stock-out"><i />{t("pdp.outOfStockPattern").replace("{size}", size)}</span>
               )}
-              <span>Ships from {product.sellerName.split(" ")[0]}</span>
+              <span>{t("pdp.shipsFrom")} {product.sellerName.split(" ")[0]}</span>
             </div>
           </div>
 
@@ -372,10 +500,12 @@ export default function Product() {
             <div className="fit-card-head">
               <span className="fit-card-icon"><Ruler size={17} /></span>
               <div>
-                <b>Fit intelligence</b>
-                <small>{fit ? `${fit.confidence} · based on your ${fitProfile.mode === "precision" ? "measurements" : "Fast Path profile"}` : "See how this piece is likely to sit on you"}</small>
+                <b>{t("pdp.fitTitle")}</b>
+                <small>{fit
+                  ? `${t(`confidence.${fit.confidence}`, fit.confidence)} · ${t("pdp.fitBasedOn")} ${fitProfile.mode === "precision" ? t("pdp.measurements") : t("pdp.fastPathProfile")}`
+                  : t("pdp.seeHowSits")}</small>
               </div>
-              <Badge tone="soft">Beta</Badge>
+              <Badge tone="soft">{t("pdp.beta")}</Badge>
             </div>
             {fit ? (
               <>
@@ -388,45 +518,42 @@ export default function Product() {
                 </div>
                 <p className="fit-explain">{fit.explanation}</p>
                 <div className="fit-actions">
-                  <Link to="/fit" className="text-link">Edit fit profile <ArrowUpRight size={13} /></Link>
-                  <span className="fit-disclaimer">Estimate, not a guarantee.</span>
+                  <Link to="/fit" className="text-link">{t("pdp.editFit")} <ArrowUpRight size={13} /></Link>
+                  <span className="fit-disclaimer">{t("pdp.estimate")}</span>
                 </div>
               </>
             ) : (
               <>
-                <p className="fit-explain">
-                  Garment measurements for every size are listed below. Add a 10-second Fast Path profile to
-                  see a size suggestion with chest, waist and shoulder guidance.
-                </p>
+                <p className="fit-explain">{t("pdp.fitExplain")}</p>
                 <div className="fit-actions">
-                  <Btn to="/fit" variant="outline" size="sm" icon={<Ruler size={14} />}>Find my fit</Btn>
-                  <button type="button" className="text-link" onClick={() => setSizeGuide(true)}>Compare measurements</button>
+                  <Btn to="/fit" variant="outline" size="sm" icon={<Ruler size={14} />}>{t("pdp.findMyFit")}</Btn>
+                  <button type="button" className="text-link" onClick={() => setSizeGuide(true)}>{t("pdp.compare")}</button>
                 </div>
               </>
             )}
           </div>
 
           <div className="quantity-line">
-            <div className="qty-control" aria-label="Quantity">
-              <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease quantity"><Minus size={14} /></button>
+            <div className="qty-control" aria-label={t("pdp.quantity")}>
+              <button type="button" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label={t("pdp.decrease")}><Minus size={14} /></button>
               <span aria-live="polite">{qty}</span>
-              <button type="button" onClick={() => setQty((q) => Math.min(sizeStock || 1, q + 1))} aria-label="Increase quantity"><Plus size={14} /></button>
+              <button type="button" onClick={() => setQty((q) => Math.min(sizeStock || 1, q + 1))} aria-label={t("pdp.increase")}><Plus size={14} /></button>
             </div>
-            <span className="qty-note">Maximum {Math.max(1, sizeStock)} per order</span>
+            <span className="qty-note">{t("pdp.maxPerOrderPattern").replace("{n}", String(Math.max(1, sizeStock)))}</span>
           </div>
 
           <div className="product-actions">
             <button type="button" className="btn btn-dark btn-wide" onClick={add} disabled={!sizeStock}>
-              <ShoppingBag size={17} /> Add to bag
+              <ShoppingBag size={17} /> {t("product.addToBag")}
             </button>
             <button type="button" className="btn btn-accent" onClick={buyNow} disabled={!sizeStock}>
-              Buy now
+              {t("product.buyNow")}
             </button>
             <button
               type="button"
               className={`wish-large${wished ? " active" : ""}`}
               onClick={() => toggleWish(product.id)}
-              aria-label={wished ? "Remove from wishlist" : "Save to wishlist"}
+              aria-label={wished ? t("product.removeFromWishlist") : t("product.saveToWishlist")}
               aria-pressed={wished}
             >
               <Heart size={18} fill={wished ? "currentColor" : "none"} />
@@ -434,31 +561,31 @@ export default function Product() {
           </div>
 
           <div className="delivery-check">
-            <div className="delivery-check-head"><Truck size={16} /><b>Delivery & serviceability</b></div>
+            <div className="delivery-check-head"><Truck size={16} /><b>{t("pdp.deliveryTitle")}</b></div>
             <form onSubmit={runPincode} className="pincode-form">
-              <label htmlFor="pincode">Pincode</label>
+              <label htmlFor="pincode">{t("pdp.pincode")}</label>
               <input
                 id="pincode"
                 value={pincode}
                 onChange={(e) => setPincode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                placeholder="e.g. 400050"
+                placeholder={t("pdp.pincodePlaceholder")}
                 inputMode="numeric"
                 maxLength={6}
               />
-              <button type="submit">Check</button>
+              <button type="submit">{t("pdp.check")}</button>
             </form>
             {eta && <p className={`pincode-result${eta.includes("valid") ? " error" : ""}`}>{eta}</p>}
             <ul className="delivery-facts">
-              <li><Truck size={14} /> Free delivery above ₹1,499 · otherwise ₹79</li>
-              <li><ShieldCheck size={14} /> 7-day returns on eligible pieces, unworn with tags</li>
-              <li><Store size={14} /> Sold by <Link to={`/shop?brand=${encodeURIComponent(product.brand)}`}>{seller}</Link> · KYC verified</li>
+              <li><Truck size={14} /> {t("pdp.freeDelivery")}</li>
+              <li><ShieldCheck size={14} /> {t("pdp.returns")}</li>
+              <li><Store size={14} /> {t("pdp.soldBy")} <Link to={`/shop?brand=${encodeURIComponent(product.brand)}`}>{seller}</Link> · {t("pdp.kyc")}</li>
             </ul>
           </div>
 
           <div className="trust-inline">
-            <span><BadgeCheck size={15} /> Authentic product</span>
-            <span><Package size={15} /> Secure packaging</span>
-            <span><Check size={15} /> Quality checked</span>
+            <span><BadgeCheck size={15} /> {t("pdp.authentic")}</span>
+            <span><Package size={15} /> {t("pdp.packaging")}</span>
+            <span><Check size={15} /> {t("pdp.quality")}</span>
           </div>
         </section>
       </div>
@@ -468,23 +595,23 @@ export default function Product() {
           items={[
             {
               id: "details",
-              title: "Product details & specifications",
+              title: t("pdp.specTitle"),
               content: (
                 <div className="spec-layout">
-                  <p className="spec-description">{product.description}</p>
+                  <p className="spec-description">{tr(product.description)}</p>
                   <dl className="spec-table">
                     {[
-                      ["Fabric", product.fabric],
-                      ["Pattern", product.pattern],
-                      ["Neckline", product.neckline],
-                      ["Sleeve", product.sleeve],
-                      ["Fit", product.fit],
-                      ["Length", product.length],
-                      ["Occasion", product.occasion.join(", ")],
-                      ["Colour", product.color],
-                      ["Care", product.care],
-                      ["Country of origin", product.origin],
-                      ["Seller", seller],
+                      [t("spec.fabric"), tr(product.fabric)],
+                      [t("spec.pattern"), tr(product.pattern)],
+                      [t("spec.neckline"), tr(product.neckline)],
+                      [t("spec.sleeve"), tr(product.sleeve)],
+                      [t("spec.fit"), tr(product.fit)],
+                      [t("spec.length"), tr(product.length)],
+                      [t("spec.occasion"), product.occasion.map((o) => tr(o)).join(", ")],
+                      [t("spec.colour"), tr(product.color)],
+                      [t("spec.care"), tr(product.care)],
+                      [t("spec.origin"), tr(product.origin)],
+                      [t("spec.seller"), seller],
                     ].map(([k, v]) => (
                       <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
                     ))}
@@ -494,7 +621,7 @@ export default function Product() {
             },
             {
               id: "size",
-              title: "Size chart & garment measurements",
+              title: t("pdp.sizeChartTitle"),
               content: (
                 <div className="size-chart-block">
                   <div className="measure-table-wrap">
@@ -511,31 +638,31 @@ export default function Product() {
                       </tbody>
                     </table>
                   </div>
-                  <p className="chart-note">{chart.note} Model is 173 cm and wears size {product.sizes[Math.min(2, product.sizes.length - 1)]}. {garmentSpec(product, size).note}</p>
+                  <p className="chart-note">{chart.note} {t("pdp.chartNotePattern").replace("{size}", product.sizes[Math.min(2, product.sizes.length - 1)])} {garmentSpec(product, size).note}</p>
                 </div>
               ),
             },
             {
               id: "delivery",
-              title: "Delivery, returns & exchanges",
+              title: t("pdp.deliveryAccordion"),
               content: (
                 <div className="policy-copy">
-                  <p>Dispatch within 1–2 business days. Standard delivery in 3–6 business days depending on pincode; the estimate is confirmed at checkout.</p>
-                  <p>Returns accepted within 7 days of delivery on eligible pieces — unworn, unwashed and with original tags. Made-to-order lehengas and altered pieces are excluded. Refunds are issued to the original payment method after quality inspection.</p>
-                  <p>Exchange for another size is free once per order where stock allows. Fit-related returns help us calibrate fit guidance, but fit suggestions remain estimates, not guarantees.</p>
+                  <p>{t("pdp.deliveryP1")}</p>
+                  <p>{t("pdp.deliveryP2")}</p>
+                  <p>{t("pdp.deliveryP3")}</p>
                 </div>
               ),
             },
             {
               id: "seller",
-              title: "About the seller",
+              title: t("pdp.aboutSeller"),
               content: (
                 <div className="seller-block">
                   <span className="seller-mark">{seller.slice(0, 1)}</span>
                   <div>
                     <b>{seller}</b>
-                    <small>Velora partner since 2023 · {product.origin}</small>
-                    <p>{product.brand} works with small production runs. Catalogue imagery, fabric and dimensions are declared by the seller and checked by Velora catalogue operations.</p>
+                    <small>{t("pdp.partnerSince")} · {product.origin}</small>
+                    <p>{product.brand} {t("pdp.sellerBody")}</p>
                   </div>
                 </div>
               ),
@@ -545,12 +672,12 @@ export default function Product() {
       </section>
 
       <section id="reviews" className="reviews-section">
-        <SectionHead eyebrow="REVIEWS & TRUST" title={<>What shoppers <em>found.</em></>} />
+        <SectionHead eyebrow={t("pdp.reviewsEyebrow")} title={<>{t("pdp.reviewsTitle")} <em>{t("pdp.reviewsAccent")}</em></>} />
         <div className="reviews-layout">
           <aside className="review-summary-card">
             <div className="review-score">
               <b>{displayRating?.toFixed(1) || "—"}</b>
-              <span><Stars value={displayRating} size={15} /><small>{product.reviewCount} ratings · {approved.length} written</small></span>
+              <span><Stars value={displayRating} size={15} /><small>{t("pdp.ratingsShortPattern").replace("{n}", String(product.reviewCount)).replace("{m}", String(approved.length))}</small></span>
             </div>
             <div className="rating-bars">
               {ratingBuckets.map((b) => (
@@ -563,7 +690,7 @@ export default function Product() {
             </div>
             {Object.keys(fitConsensus).length > 0 && (
               <div className="fit-consensus">
-                <span className="eyebrow">FIT FEEDBACK</span>
+                <span className="eyebrow">{t("pdp.fitFeedback")}</span>
                 <div className="consensus-row">
                   {Object.entries(fitConsensus).sort((a, b) => b[1] - a[1]).map(([label, n]) => (
                     <span key={label}><b>{n}</b>{label}</span>
@@ -573,66 +700,67 @@ export default function Product() {
             )}
             <div className="verified-share">
               <BadgeCheck size={14} />
-              <span>{approved.filter((r) => r.verified).length} of {approved.length} written reviews are verified purchases</span>
+              <span>{t("pdp.verifiedPattern").replace("{a}", String(approved.filter((r) => r.verified).length)).replace("{b}", String(approved.length))}</span>
             </div>
           </aside>
 
           <div className="reviews-main">
             <div className="ai-summary">
               <div className="ai-summary-head">
-                <span className="ai-badge"><Sparkles size={12} /> AI-GENERATED SUMMARY</span>
-                <Badge tone="neutral">Demo</Badge>
+                <span className="ai-badge"><Sparkles size={12} /> {t("pdp.aiSummary")}</span>
+                <Badge tone="neutral">{t("pdp.demo")}</Badge>
               </div>
               {summary ? (
                 <>
                   <p className="ai-summary-lede">
-                    Based on {summary.count} published reviews ({summary.range}). Customers describe this piece
-                    as {summary.average >= 4.4 ? "consistently well made" : "well received overall"}, with fit feedback
-                    tending towards “{Object.entries(fitConsensus).sort((a, b) => b[1] - a[1])[0]?.[0]?.toLowerCase() || "just right"}”.
+                    {t("pdp.aiLedePattern")
+                      .replace("{n}", String(summary.count))
+                      .replace("{range}", summary.range)
+                      .replace("{desc}", summary.average >= 4.4 ? t("pdp.aiWellMade") : t("pdp.aiWellReceived"))
+                      .replace("{fit}", Object.entries(fitConsensus).sort((a, b) => b[1] - a[1])[0]?.[0]?.toLowerCase() || t("pdp.justRight").toLowerCase())}
                   </p>
                   <div className="ai-themes">
-                    {summary.praises.map((p) => <span key={p.label}><Check size={12} /> {p.label} ({p.count} mentions)</span>)}
+                    {summary.praises.map((p) => <span key={p.label}><Check size={12} /> {p.label} ({p.count} {t("pdp.aiThemes")})</span>)}
                     {summary.concerns.map((c) => <span key={c} className="concern"><AlertCircle size={12} /> {c}</span>)}
                   </div>
-                  <small className="ai-grounding">
-                    Generated from the review text shown below only. Conflicting opinions are kept. Recomputed when a review is published or removed.
-                  </small>
+                  <small className="ai-grounding">{t("pdp.aiGrounding")}</small>
                 </>
               ) : (
-                <p className="ai-summary-lede">
-                  Not enough published reviews yet to summarise responsibly. Summaries appear once at least three
-                  substantive reviews are published for this piece.
-                </p>
+                <p className="ai-summary-lede">{t("pdp.noSummary")}</p>
               )}
             </div>
 
             <div className="review-toolbar">
               <div className="review-filters">
-                {[["all", "All reviews"], ["photos", "With photos"], ["critical", "Critical"]].map(([k, label]) => (
-                  <Chip key={k} active={reviewFilter === k} onClick={() => setReviewFilter(k)}>{label}</Chip>
+                {[["all", "pdp.allReviews"], ["photos", "pdp.withPhotos"], ["critical", "pdp.critical"]].map(([k, labelKey]) => (
+                  <Chip key={k} active={reviewFilter === k} onClick={() => setReviewFilter(k)}>{t(labelKey)}</Chip>
                 ))}
               </div>
-              {deliveredOrder && !alreadyReviewed ? (
-                <Btn size="sm" variant="dark" onClick={() => setReviewOpen((o) => !o)} icon={<Star size={14} />}>
-                  Write a review
-                </Btn>
+              {alreadyReviewed ? (
+                <span className="review-eligibility">{t("pdp.reviewed")}</span>
               ) : (
-                <span className="review-eligibility">
-                  {alreadyReviewed ? "You've reviewed this piece" : "Reviews open after delivery"}
-                </span>
+                <Btn size="sm" variant="dark" onClick={() => setReviewOpen((o) => !o)} icon={<Star size={14} />}>
+                  {t("pdp.writeReview")}
+                </Btn>
               )}
             </div>
 
-            {reviewOpen && deliveredOrder && (
-              <ReviewForm product={product} onDone={() => setReviewOpen(false)} />
+            {reviewOpen && !alreadyReviewed && (
+              <ReviewForm
+                product={product}
+                onSaved={() => {
+                  setReviewOpen(false);
+                  setReviewReload((n) => n + 1);
+                }}
+              />
             )}
 
             {filterReviews.length === 0 ? (
               <EmptyState
                 compact
                 icon={<Star size={20} />}
-                title={approved.length ? "No reviews match that filter" : "No published reviews yet"}
-                body={approved.length ? "Try all reviews." : "Verified shoppers can review this piece after delivery."}
+                title={approved.length ? t("pdp.noReviewsMatch") : t("pdp.noReviews")}
+                body={approved.length ? t("pdp.tryAll") : t("pdp.verifiedOnly")}
               />
             ) : (
               <div className="review-list">
@@ -642,19 +770,19 @@ export default function Product() {
                       <span className="review-avatar">{r.name.slice(0, 1)}</span>
                       <div>
                         <b>{r.name}</b>
-                        <small>{r.date} · Size {r.sizeWorn || product.sizes[0]} · Fit: {r.fit}</small>
+                        <small>{r.date} · {t("pdp.sizeWornLower")} {r.sizeWorn || product.sizes[0]} · {t("pdp.fitLabel")} {r.fit}</small>
                       </div>
                       <span className="review-stars"><Stars value={r.rating} size={12} /></span>
                     </div>
-                    <h3>{r.title}</h3>
-                    <p>{r.body}</p>
+                    <h3>{tr(r.title)}</h3>
+                    <p>{tr(r.body)}</p>
                     {r.photo && <img className="review-photo" src={r.photo} alt={`Customer photo for ${product.name}`} loading="lazy" />}
                     <div className="review-foot">
-                      {r.verified && <span className="verified"><BadgeCheck size={13} /> Verified purchase</span>}
-                      <button type="button" className="helpful"><ThumbsUp size={12} /> Helpful ({r.helpful})</button>
-                      <button type="button" className="report" onClick={() => setFlagOpen(true)}>Report</button>
+                      {r.verified && <span className="verified"><BadgeCheck size={13} /> {t("pdp.verifiedPurchase")}</span>}
+                      <button type="button" className="helpful"><ThumbsUp size={12} /> {t("pdp.helpful")} ({r.helpful})</button>
+                      <button type="button" className="report" onClick={() => setFlagOpen(true)}>{t("pdp.report")}</button>
                     </div>
-                    {r.response && <div className="seller-response"><b>{seller} responded</b><p>{r.response}</p></div>}
+                    {r.response && <div className="seller-response"><b>{seller} {t("pdp.responded")}</b><p>{r.response}</p></div>}
                   </article>
                 ))}
               </div>
@@ -662,7 +790,7 @@ export default function Product() {
 
             <div className="review-policy">
               <ShieldCheck size={15} />
-              <p>Velora never removes a review for being negative. Content is removed only for abuse, spam, personal data or policy breaches, with a reason recorded. Sellers can respond publicly but cannot hide or approve reviews.</p>
+              <p>{t("pdp.reviewPolicy")}</p>
             </div>
           </div>
         </div>
@@ -671,9 +799,9 @@ export default function Product() {
       {related.length > 0 && (
         <section className="related-section">
           <SectionHead
-            eyebrow="KEEP EXPLORING"
-            title={<>Similar <em>pieces.</em></>}
-            action={<Link to={`/shop?category=${encodeURIComponent(product.category)}`} className="text-link">Shop {product.category.toLowerCase()} <ArrowRight size={14} /></Link>}
+            eyebrow={t("pdp.keepExploring")}
+            title={<>{t("pdp.similar")} <em>{t("pdp.similarAccent")}</em></>}
+            action={<Link to={`/shop?category=${encodeURIComponent(product.category)}`} className="text-link">{t("pdp.shop")} {product.category.toLowerCase()} <ArrowRight size={14} /></Link>}
           />
           <div className="product-grid cols-4">
             {related.map((p) => <ProductCard key={p.id} product={p} />)}
@@ -684,15 +812,15 @@ export default function Product() {
       <div className="mobile-buy-bar">
         <div>
           <b>{money(product.price)}</b>
-          <small>{sizeStock ? `${size} in stock` : "Select a size"}</small>
+          <small>{sizeStock ? `${size} ${t("pdp.inStock")}` : t("pdp.selectSizeShort")}</small>
         </div>
-        <button type="button" className="btn btn-dark" onClick={add} disabled={!sizeStock}>Add to bag</button>
-        <button type="button" className={`wish-large${wished ? " active" : ""}`} onClick={() => toggleWish(product.id)} aria-label="Wishlist">
+        <button type="button" className="btn btn-dark" onClick={add} disabled={!sizeStock}>{t("product.addToBag")}</button>
+        <button type="button" className={`wish-large${wished ? " active" : ""}`} onClick={() => toggleWish(product.id)} aria-label={t("header.wishlist")}>
           <Heart size={17} fill={wished ? "currentColor" : "none"} />
         </button>
       </div>
 
-      <Modal open={sizeGuide} onClose={() => setSizeGuide(false)} title={`Size guide — ${product.name}`}>
+      <Modal open={sizeGuide} onClose={() => setSizeGuide(false)} title={`${t("pdp.sizeGuide")} — ${product.name}`}>
         <div className="measure-table-wrap">
           <table className="data-table">
             <thead><tr>{chart.headers.map((h) => <th key={h}>{h}</th>)}</tr></thead>
@@ -705,15 +833,15 @@ export default function Product() {
             </tbody>
           </table>
         </div>
-        <InfoNote title="How to measure" tone="soft">
+        <InfoNote title={t("pdp.measureTitle")} tone="soft">
           <ul>
-            <li>Measure over light clothing, keeping the tape level and snug — not tight.</li>
-            <li>Garment measurements already include the intended ease for this silhouette.</li>
-            <li>Between sizes? Size up for relaxed pieces, size down for slim fits.</li>
+            <li>{t("pdp.measure1")}</li>
+            <li>{t("pdp.measure2")}</li>
+            <li>{t("pdp.measure3")}</li>
           </ul>
         </InfoNote>
         <p className="chart-note">{chart.note}</p>
-        <Btn to="/fit" variant="dark" icon={<ScanFace size={15} />} className="mt-12">Get a personalised suggestion</Btn>
+        <Btn to="/fit" variant="dark" icon={<ScanFace size={15} />} className="mt-12">{t("pdp.personalised")}</Btn>
       </Modal>
 
       <Modal open={lightbox} onClose={() => setLightbox(false)} title={`${product.name} — ${views[activeView].label}`} wide>
@@ -727,15 +855,15 @@ export default function Product() {
         </div>
       </Modal>
 
-      <Modal open={flagOpen} onClose={() => setFlagOpen(false)} title="Report this review">
-        <p className="modal-lede">Trust & Safety reviews every report. A negative opinion is not a policy breach — choose the closest reason.</p>
-        <Field label="Reason">
+      <Modal open={flagOpen} onClose={() => setFlagOpen(false)} title={t("pdp.reportTitle")}>
+        <p className="modal-lede">{t("pdp.reportLede")}</p>
+        <Field label={t("pdp.reason")}>
           <select value={flagReason} onChange={(e) => setFlagReason(e.target.value)}>
-            {["Spam or promotional content", "Abusive or discriminatory language", "Shares personal information", "Not about this product", "Suspected fake review"].map((r) => <option key={r}>{r}</option>)}
+            {["Spam or promotional content", "Abusive or discriminatory language", "Shares personal information", "Not about this product", "Suspected fake review"].map((r, i) => <option key={r} value={r}>{t(`pdp.reason${i + 1}`)}</option>)}
           </select>
         </Field>
         <div className="modal-actions">
-          <Btn variant="ghost" onClick={() => setFlagOpen(false)}>Cancel</Btn>
+          <Btn variant="ghost" onClick={() => setFlagOpen(false)}>{t("pdp.cancel")}</Btn>
           <Btn
             variant="dark"
             onClick={() => {
@@ -743,7 +871,7 @@ export default function Product() {
               setFlagOpen(false);
             }}
           >
-            Send report
+            {t("pdp.sendReport")}
           </Btn>
         </div>
       </Modal>

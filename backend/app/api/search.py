@@ -1,8 +1,8 @@
 """Search API endpoints."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
-from app.repositories.product import list_products
+from app.repositories.product import search_products as search_product_rows
 from app.repositories.search import log_search_event, get_search_events, search_metrics
 from app.schemas.search import SearchLogRequest
 
@@ -14,28 +14,33 @@ def search_products(
     q: str = "",
     category: str | None = None,
     subcategory: str | None = None,
-    limit: int = 20,
+    gender: str | None = None,
+    colour_family: str | None = None,
+    occasion: str | None = None,
+    max_price: float | None = None,
+    min_price: float | None = None,
+    in_stock: bool = True,
+    limit: int = Query(default=60, ge=1, le=100),
 ):
-    """Simple server-side product search by text match.
+    """Server-side product search with strict constraint filtering in SQL.
 
-    This is a lightweight backend search that does NOT replace the frontend
-    search engine (src/lib/search.js). It is provided for cases where a
-    server-side fallback is needed.
+    This backs the deterministic frontend parser when VITE_API_BACKEND=true. The
+    frontend engine in src/lib/search.js remains the primary discovery path and
+    the fallback whenever this endpoint is unavailable.
     """
-    rows = list_products(category=category, subcategory=subcategory, limit=limit)
-    if not q:
-        return {"results": rows, "query": q, "count": len(rows)}
-    q_lower = q.lower()
-    results = [
-        r
-        for r in rows
-        if q_lower in (r.get("name") or "").lower()
-        or q_lower in (r.get("brand") or "").lower()
-        or q_lower in (r.get("category") or "").lower()
-        or q_lower in (r.get("subcategory") or "").lower()
-        or q_lower in (r.get("colour") or "").lower()
-    ]
-    return {"results": results, "query": q, "count": len(results)}
+    rows = search_product_rows(
+        q=q.strip(),
+        category=category,
+        subcategory=subcategory,
+        gender=gender,
+        colour_family=colour_family,
+        occasion=occasion,
+        max_price=max_price,
+        min_price=min_price,
+        in_stock=in_stock,
+        limit=limit,
+    )
+    return {"results": rows, "query": q, "count": len(rows)}
 
 
 @router.post("/log")

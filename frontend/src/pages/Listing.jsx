@@ -2,11 +2,12 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ArrowRight, SlidersHorizontal, X } from "lucide-react";
 import { useApp } from "../store/AppStore.jsx";
+import { useLanguage } from "../i18n/LanguageContext.jsx";
 import { categories } from "../data/catalog.js";
 import { activeFilterCount, applyFilters, buildFacets, emptyFilters, SORT_OPTIONS } from "../lib/filters.js";
 import FilterPanel, { activeChips } from "../components/FilterPanel.jsx";
 import ProductCard from "../components/ProductCard.jsx";
-import { Breadcrumbs, Btn, Chip, Drawer, EmptyState, SectionHead } from "../components/ui.jsx";
+import { Breadcrumbs, Btn, Chip, Drawer, EmptyState } from "../components/ui.jsx";
 
 // The URL is the single source of truth for filters, so Back from a product restores the
 // exact view and any filtered list is shareable. Short keys keep links readable.
@@ -34,21 +35,22 @@ const toParams = (f, mode) => {
   return p;
 };
 
-const COPY = {
-  "Ethnic Wear": {
-    title: "Ethnic wear",
-    lede: "Hand-block prints, chikankari, Kanjivaram silk and occasion pieces — with fabric and craft detail on every listing.",
-  },
-  "Western Wear": {
-    title: "Western wear",
-    lede: "Tailoring-led shirts, dresses, denim and knitwear for everyday and the office, made in small batches.",
-  },
-  Footwear: { title: "Footwear", lede: "Leather loafers, derbies and canvas trainers from Indian workshops." },
-  Accessories: { title: "Accessories", lede: "Dupattas, watches, bags and jewellery that finish the look." },
+const TITLE_KEYS = {
+  "Ethnic Wear": "listing.titleEthnic",
+  "Western Wear": "listing.titleWestern",
+  Footwear: "listing.titleFootwear",
+  Accessories: "listing.titleAccessories",
+};
+const LEDE_KEYS = {
+  "Ethnic Wear": "listing.ledeEthnic",
+  "Western Wear": "listing.ledeWestern",
+  Footwear: "listing.ledeFootwear",
+  Accessories: "listing.ledeAccessories",
 };
 
 export default function Listing({ mode = "shop" }) {
   const { products, fitProfile } = useApp();
+  const { t } = useLanguage();
   const [params, setParams] = useSearchParams();
   const filters = useMemo(() => fromParams(params, mode), [params, mode]);
   const setFilters = useCallback(
@@ -75,48 +77,51 @@ export default function Listing({ mode = "shop" }) {
   useEffect(() => { setVisible(12); }, [paramKey]);
 
   const primary = isNew ? null : filters.category[0] || null;
+  const gender = filters.gender.length === 1 ? filters.gender[0] : null;
   const heading = isNew
-    ? "New in"
+    ? t("listing.headingNew")
     : filters.subcategory.length === 1
     ? filters.subcategory[0]
-    : filters.gender.length === 1 && !primary
-    ? `${filters.gender[0]}’s edit`
-    : primary || "All of Velora";
-  const copy = isNew
-    ? { lede: "The newest pieces to land from our partner studios, in the order they arrived." }
-    : COPY[primary] || {
-        title: heading,
-        lede: filters.gender.length ? `Considered pieces for ${filters.gender[0].toLowerCase()}, from independent Indian labels.` : "Every live piece across Velora's partner studios, in one place.",
-      };
+    : gender && !primary
+    ? t(`listing.heading${gender}`, `${gender}’s edit`)
+    : primary || t("listing.headingAll");
+  const lede = isNew
+    ? t("listing.ledeNew")
+    : LEDE_KEYS[primary]
+    ? t(LEDE_KEYS[primary])
+    : gender
+    ? t("listing.ledeGender").replace("{gender}", t(`gender.${gender}`, gender).toLowerCase())
+    : t("listing.ledeAll");
   const dept = categories.find((c) => c.label === primary);
   const subcategoryLinks = dept?.children || [];
 
   const toggleArray = (key, value) =>
     setFilters((f) => ({ ...f, [key]: f[key].includes(value) ? f[key].filter((v) => v !== value) : [...f[key], value] }));
   const clearAll = () => setFilters({ ...emptyFilters, sort: filters.sort });
-  const chips = activeChips(filters, setFilters, facets);
+  const chips = activeChips(filters, setFilters, facets, t);
+  const styleLabel = results.length === 1 ? t("common.style") : t("common.styles");
 
   return (
     <main id="main" className="page-shell listing-page">
-      <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "Shop", to: "/shop" }, { label: heading }]} />
+      <Breadcrumbs items={[{ label: t("bottomNav.home"), to: "/" }, { label: t("bottomNav.shop"), to: "/shop" }, { label: heading }]} />
 
       <header className="listing-head">
         <div>
-          <span className="eyebrow">{isNew ? "JUST IN" : primary ? "COLLECTION" : "ALL PRODUCTS"}</span>
+          <span className="eyebrow">{isNew ? t("listing.justIn") : primary ? t("listing.collection") : t("listing.allProducts")}</span>
           <h1>{heading}</h1>
-          <p>{copy.lede}</p>
+          <p>{lede}</p>
         </div>
         <div className="listing-head-meta">
-          <span>{results.length} styles</span>
-          {fitProfile && <span className="fit-on">Fit profile on</span>}
+          <span>{results.length} {t("common.styles")}</span>
+          {fitProfile && <span className="fit-on">{t("listing.fitOn")}</span>}
         </div>
       </header>
 
       {(subcategoryLinks.length > 0 || filters.gender.length > 0) && (
-        <div className="subcat-strip" aria-label="Browse types">
+        <div className="subcat-strip" aria-label={t("listing.browseTypes")}>
           {filters.gender.length === 1 && (
             <Chip active={!filters.category.length} onClick={() => setFilters((f) => ({ ...f, category: [], subcategory: [] }))}>
-              All {filters.gender[0].toLowerCase()}’s
+              {t("listing.all")} {t(`gender.${filters.gender[0]}`, filters.gender[0])}
             </Chip>
           )}
           {(subcategoryLinks.length ? subcategoryLinks : facets.subcategories.map((s) => s.value)).map((link) => (
@@ -133,13 +138,16 @@ export default function Listing({ mode = "shop" }) {
 
       <div className="listing-toolbar">
         <button type="button" className="filter-trigger mobile-only" onClick={() => setDrawerOpen(true)}>
-          <SlidersHorizontal size={16} /> Filters {count > 0 && <i>{count}</i>}
+          <SlidersHorizontal size={16} /> {t("listing.filters")} {count > 0 && <i>{count}</i>}
         </button>
-        <span className="toolbar-count">{results.length} {results.length === 1 ? "style" : "styles"}{filters.subcategory.length ? ` in ${filters.subcategory.join(", ")}` : ""}</span>
+        <span className="toolbar-count">
+          {results.length} {styleLabel}
+          {filters.subcategory.length ? ` ${t("listing.of")} ${filters.subcategory.join(", ")}` : ""}
+        </span>
         <label className="sort-control">
-          <span>Sort by</span>
-          <select value={filters.sort} onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value }))} aria-label="Sort products">
-            {SORT_OPTIONS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+          <span>{t("listing.sortBy")}</span>
+          <select value={filters.sort} onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value }))} aria-label={t("listing.sortAria")}>
+            {SORT_OPTIONS.map((s) => <option key={s.id} value={s.id}>{t(`sort.${s.id}`, s.label)}</option>)}
           </select>
         </label>
       </div>
@@ -147,15 +155,15 @@ export default function Listing({ mode = "shop" }) {
       {chips.length > 0 && (
         <div className="active-chips">
           {chips.map((c) => <Chip key={c.key} active onRemove={c.onRemove}>{c.label}</Chip>)}
-          <button type="button" className="clear-all" onClick={clearAll}>Clear all</button>
+          <button type="button" className="clear-all" onClick={clearAll}>{t("listing.clearAll")}</button>
         </div>
       )}
 
       <div className="listing-layout">
-        <aside className="listing-sidebar desktop-only" aria-label="Filters">
+        <aside className="listing-sidebar desktop-only" aria-label={t("filters.aria")}>
           <div className="filter-head">
-            <b>Filters</b>
-            {count > 0 && <button type="button" onClick={clearAll}>Clear all ({count})</button>}
+            <b>{t("listing.filters")}</b>
+            {count > 0 && <button type="button" onClick={clearAll}>{t("listing.clearAll")} ({count})</button>}
           </div>
           <FilterPanel facets={facets} filters={filters} setFilters={setFilters} />
         </aside>
@@ -164,9 +172,9 @@ export default function Listing({ mode = "shop" }) {
           {results.length === 0 ? (
             <EmptyState
               icon={<X size={22} />}
-              title="No pieces match those filters"
-              body="Try widening the price range or removing a fabric or size filter. Our full catalogue is still a good place to start."
-              action={<Btn variant="dark" onClick={clearAll}>Clear all filters</Btn>}
+              title={t("listing.emptyTitle")}
+              body={t("listing.emptyBody")}
+              action={<Btn variant="dark" onClick={clearAll}>{t("listing.clearFilters")}</Btn>}
             />
           ) : (
             <>
@@ -175,9 +183,9 @@ export default function Listing({ mode = "shop" }) {
               </div>
               {visible < results.length && (
                 <div className="load-more">
-                  <p>Showing {Math.min(visible, results.length)} of {results.length}</p>
+                  <p>{t("listing.showing")} {Math.min(visible, results.length)} {t("listing.of")} {results.length}</p>
                   <Btn variant="outline" onClick={() => setVisible((v) => v + 12)} iconRight={<ArrowRight size={15} />}>
-                    Load more pieces
+                    {t("listing.loadMore")}
                   </Btn>
                 </div>
               )}
@@ -186,12 +194,8 @@ export default function Listing({ mode = "shop" }) {
 
           {!isNew && results.length > 0 && (
             <div className="listing-note">
-              <span className="eyebrow">BUYING NOTE</span>
-              <p>
-                Colours can read differently screen to screen, and hand-block or handloom pieces carry
-                small variations by nature. Fit guidance is an estimate built from garment measurements,
-                intended ease and fabric behaviour.
-              </p>
+              <span className="eyebrow">{t("listing.buyingNote")}</span>
+              <p>{t("listing.buyingNoteBody")}</p>
             </div>
           )}
         </div>
@@ -200,21 +204,21 @@ export default function Listing({ mode = "shop" }) {
       <Drawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
-        title="Filters & sorting"
+        title={t("listing.drawerTitle")}
         side="bottom"
         footer={
           <div className="drawer-actions">
-            <button type="button" className="btn btn-ghost" onClick={clearAll}>Clear all</button>
+            <button type="button" className="btn btn-ghost" onClick={clearAll}>{t("listing.clearAll")}</button>
             <button type="button" className="btn btn-dark" onClick={() => setDrawerOpen(false)}>
-              Show {results.length} styles
+              {t("listing.show")} {results.length} {t("common.styles")}
             </button>
           </div>
         }
       >
         <label className="sort-control mobile-sort">
-          <span>Sort by</span>
+          <span>{t("listing.sortBy")}</span>
           <select value={filters.sort} onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value }))}>
-            {SORT_OPTIONS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+            {SORT_OPTIONS.map((s) => <option key={s.id} value={s.id}>{t(`sort.${s.id}`, s.label)}</option>)}
           </select>
         </label>
         <FilterPanel facets={facets} filters={filters} setFilters={setFilters} />

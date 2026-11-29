@@ -683,7 +683,7 @@ export function AppProvider({ children }) {
 
   // ---- reviews ---------------------------------------------------------
   const addReview = useCallback((productId, payload) => {
-    if ((reviews[productId] || []).some((r) => r.userId === user.id)) {
+    if (!payload.silent && (reviews[productId] || []).some((r) => r.userId === user.id)) {
       notify("You've already reviewed this piece.", "error");
       return null;
     }
@@ -691,7 +691,7 @@ export function AppProvider({ children }) {
       (o) => o.userId === user.id && o.status === "Delivered" && o.items.some((i) => i.id === productId)
     );
     const entry = {
-      id: `rv-${Date.now()}`,
+      id: payload.id || `rv-${Date.now()}`,
       productId,
       userId: user.id,
       name: payload.anonymous ? "Anonymous shopper" : user.name,
@@ -703,11 +703,13 @@ export function AppProvider({ children }) {
       photo: payload.photo || "",
       date: formatDate(),
       verified: Boolean(eligibleOrder),
-      status: "pending",
+      status: payload.status || "pending",
       helpful: 0,
     };
     setReviews((old) => ({ ...old, [productId]: [entry, ...(old[productId] || [])] }));
-    notify("Review submitted for moderation");
+    if (!payload.silent) {
+      notify(entry.status === "approved" ? "Review posted" : "Review submitted for moderation");
+    }
     return entry;
   }, [orders, reviews, user, notify]);
 

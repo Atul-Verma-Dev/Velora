@@ -2,7 +2,7 @@
 // Set VITE_API_BACKEND=true to route Complete the Look recommendations
 // through the FastAPI backend. Otherwise the local ctl.js logic is used.
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
 const BACKEND_ENABLED = import.meta.env.VITE_API_BACKEND === "true";
 
 let _token = null;
@@ -19,7 +19,7 @@ async function request(path, { method = "GET", body, headers = {} } = {}) {
   if (!BACKEND_ENABLED) {
     throw new Error("Backend integration is disabled. Set VITE_API_BACKEND=true.");
   }
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
     method,
     headers: {
       "Content-Type": "application/json",

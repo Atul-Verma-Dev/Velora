@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, ChevronRight, Star, X } from "lucide-react";
+import { useLanguage } from "../i18n/LanguageContext.jsx";
 
 export function Btn({ as = "button", to, href, variant = "primary", size, icon, iconRight, children, className = "", ...rest }) {
   const cls = `btn btn-${variant}${size ? ` btn-${size}` : ""} ${className}`.trim();
@@ -29,9 +30,10 @@ export function Badge({ tone = "neutral", children, className = "" }) {
 }
 
 export function Stars({ value = 0, size = 13, showValue = false, count = null }) {
+  const { t } = useLanguage();
   const rounded = Math.round(value * 2) / 2;
   return (
-    <span className="stars" aria-label={`Rated ${value} out of 5`}>
+    <span className="stars" aria-label={`${t("ui.rated")} ${value} ${t("ui.outOf5")}`}>
       {[1, 2, 3, 4, 5].map((n) => (
         <Star
           key={n}
@@ -49,7 +51,8 @@ export function Stars({ value = 0, size = 13, showValue = false, count = null })
 }
 
 export function RatingPill({ value, count }) {
-  if (!value) return <span className="rating-pill muted">New</span>;
+  const { t } = useLanguage();
+  if (!value) return <span className="rating-pill muted">{t("ui.new")}</span>;
   return (
     <span className="rating-pill">
       {value.toFixed(1)} <Star size={10} fill="currentColor" aria-hidden="true" />
@@ -156,6 +159,7 @@ function useDialog(open, onClose, panel) {
 }
 
 export function Drawer({ open, onClose, title, children, side = "right", footer, width }) {
+  const { t } = useLanguage();
   const panel = useRef(null);
   useDialog(open, onClose, panel);
 
@@ -172,7 +176,7 @@ export function Drawer({ open, onClose, title, children, side = "right", footer,
       >
         <div className="drawer-head">
           <h2>{title}</h2>
-          <IconBtn label="Close panel" onClick={onClose}><X size={18} /></IconBtn>
+          <IconBtn label={t("ui.closePanel")} onClick={onClose}><X size={18} /></IconBtn>
         </div>
         <div className="drawer-body">{children}</div>
         {footer && <div className="drawer-foot">{footer}</div>}
@@ -182,6 +186,7 @@ export function Drawer({ open, onClose, title, children, side = "right", footer,
 }
 
 export function Modal({ open, onClose, title, children, footer, wide = false }) {
+  const { t } = useLanguage();
   const panel = useRef(null);
   useDialog(open, onClose, panel);
   if (!open) return null;
@@ -190,7 +195,7 @@ export function Modal({ open, onClose, title, children, footer, wide = false }) 
       <div className={`modal${wide ? " modal-wide" : ""}`} role="dialog" aria-modal="true" aria-label={title} ref={panel}>
         <div className="drawer-head">
           <h2>{title}</h2>
-          <IconBtn label="Close dialog" onClick={onClose}><X size={18} /></IconBtn>
+          <IconBtn label={t("ui.closeDialog")} onClick={onClose}><X size={18} /></IconBtn>
         </div>
         <div className="modal-body">{children}</div>
         {footer && <div className="drawer-foot">{footer}</div>}
@@ -237,6 +242,7 @@ export function Toggle({ checked, onChange, label, description }) {
 }
 
 export function Chip({ active, onClick, children, onRemove, tone = "neutral", ...rest }) {
+  const { t } = useLanguage();
   const cls = `chip${active ? " active" : ""} chip-${tone}`;
   if (!onRemove) {
     return <button type="button" className={cls} onClick={onClick} aria-pressed={typeof active === "boolean" ? active : undefined} {...rest}>{children}</button>;
@@ -248,7 +254,7 @@ export function Chip({ active, onClick, children, onRemove, tone = "neutral", ..
       <button
         type="button"
         className="chip-x"
-        aria-label={`Remove ${typeof children === "string" ? children : "filter"}`}
+        aria-label={`${t("ui.remove")} ${typeof children === "string" ? children : t("ui.filter")}`}
         onClick={onRemove}
       >
         <X size={11} />
@@ -288,8 +294,9 @@ export function Tabs({ items, value, onChange, className = "" }) {
 }
 
 export function Breadcrumbs({ items }) {
+  const { t } = useLanguage();
   return (
-    <nav className="breadcrumbs" aria-label="Breadcrumb">
+    <nav className="breadcrumbs" aria-label={t("ui.breadcrumb")}>
       {items.map((item, i) => (
         <React.Fragment key={`${item.label}-${i}`}>
           {i > 0 && <ChevronRight size={12} aria-hidden="true" />}

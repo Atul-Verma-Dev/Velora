@@ -192,3 +192,26 @@ RETURNS boolean LANGUAGE sql STABLE AS $$
            AND p.days_in_inventory >= 60
            AND p.stock > 0
 $$;
+
+-- Shopper reviews for a product, with at most one optional photo per review.
+-- The photo is stored as bytes so the backend needs no writable filesystem.
+CREATE TABLE IF NOT EXISTS product_reviews (
+    id           TEXT PRIMARY KEY,
+    sku          TEXT NOT NULL REFERENCES products(sku) ON DELETE CASCADE,
+    user_id      TEXT NOT NULL,
+    author_name  TEXT NOT NULL,
+    rating       INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    title        TEXT NOT NULL DEFAULT '',
+    body         TEXT NOT NULL,
+    fit          TEXT,
+    size_worn    TEXT,
+    anonymous    BOOLEAN NOT NULL DEFAULT FALSE,
+    verified     BOOLEAN NOT NULL DEFAULT FALSE,
+    status       TEXT NOT NULL DEFAULT 'approved',
+    image        BYTEA,
+    image_type   TEXT,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (sku, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_product_reviews_sku ON product_reviews(sku, created_at DESC);

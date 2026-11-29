@@ -6,6 +6,7 @@ import Header from "./components/Header.jsx";
 import Footer from "./components/Footer.jsx";
 import { Btn, Toast } from "./components/ui.jsx";
 import { BackToTop, PointerSpotlight } from "./components/fx.jsx";
+import SupportWidget from "./components/SupportWidget.jsx";
 import Home from "./pages/Home.jsx";
 import Listing from "./pages/Listing.jsx";
 import Product from "./pages/Product.jsx";
@@ -200,6 +201,7 @@ function Shell() {
       <CursorGlow />
       <PointerSpotlight />
       <BackToTop />
+      <SupportWidget />
       <Toast toast={toast} />
     </>
   );
