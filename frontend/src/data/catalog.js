@@ -2594,27 +2594,6 @@ products.push(
   }
 );
 
-export const featuredCollections = [
-  {
-    id: "new",
-    title: "New this week",
-    caption: "Fresh from our partner studios",
-    ids: ["VLR-3009", "VLR-2002", "VLR-1008", "VLR-3005", "VLR-2001", "VLR-1003"],
-  },
-  {
-    id: "festive",
-    title: "The festive edit",
-    caption: "Handloom, gota and chikankari",
-    ids: ["VLR-3005", "VLR-3011", "VLR-3009", "VLR-3006", "VLR-3001", "VLR-3019"],
-  },
-  {
-    id: "everyday",
-    title: "Everyday essentials",
-    caption: "The pieces you reach for first",
-    ids: ["VLR-1001", "VLR-2001", "VLR-2007", "VLR-1006", "VLR-2010", "VLR-1004"],
-  },
-];
-
 export const defaultAddresses = [
   {
     id: "addr-1",

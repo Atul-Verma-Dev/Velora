@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { ShieldCheck, Store } from "lucide-react";
 import { AppProvider, useApp } from "./store/AppStore.jsx";

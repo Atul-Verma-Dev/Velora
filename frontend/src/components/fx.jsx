@@ -10,7 +10,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, ArrowUp, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 
 /* ---------- hooks ---------- */
-export function useReducedMotion() {
+function useReducedMotion() {
   const [reduced, setReduced] = useState(
     () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
@@ -24,7 +24,7 @@ export function useReducedMotion() {
 }
 
 /** Marks an element data-offscreen="true" while it is not visible so CSS can pause its animations. */
-export function useOffscreenPause(ref) {
+function useOffscreenPause(ref) {
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") return undefined;

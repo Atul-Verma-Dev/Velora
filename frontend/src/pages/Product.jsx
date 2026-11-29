@@ -1,23 +1,16 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import {
-  AlertCircle, ArrowRight, ArrowUpRight, BadgeCheck, Camera, Check, ChevronDown, Heart,
-  Maximize2, Minus, Package, Plus, Ruler, ScanFace, Send, ShieldCheck, ShoppingBag, Sparkles,
-  Star, Store, ThumbsUp, Truck, ZoomIn,
-} from "lucide-react";
+import { AlertCircle, ArrowRight, ArrowUpRight, BadgeCheck, Camera, Check, Heart, Maximize2, Minus, Package, Plus, Ruler, ScanFace, Send, ShieldCheck, ShoppingBag, Sparkles, Star, Store, ThumbsUp, Truck, ZoomIn } from "lucide-react";
 import { useApp } from "../store/AppStore.jsx";
 import { useLanguage } from "../i18n/LanguageContext.jsx";
 import { stockForSize } from "../data/catalog.js";
-import { discountPct, findProduct, money, pincodeEta, productPath } from "../lib/format.js";
+import { discountPct, findProduct, money, pincodeEta } from "../lib/format.js";
 import { fitProfileFor, garmentSpec, sizeChart } from "../lib/fit.js";
 import { fitRecommend, backendEnabled as fitBackendEnabled } from "../lib/api/fit.js";
 import { reviewSummary } from "../data/reviews.js";
 import { createReview, listReviews, reviewsBackendEnabled } from "../lib/api/reviews.js";
 import ProductCard from "../components/ProductCard.jsx";
-import {
-  Accordion, Badge, Breadcrumbs, Btn, Chip, EmptyState, Field, InfoNote, Modal, RatingPill,
-  SectionHead, Stars, StatusPill,
-} from "../components/ui.jsx";
+import { Accordion, Badge, Breadcrumbs, Btn, Chip, EmptyState, Field, InfoNote, Modal, RatingPill, SectionHead, Stars } from "../components/ui.jsx";
 
 const firstAvailableSize = (product) =>
   product?.sizes?.find((s) => stockForSize(product, s) > 0) || product?.sizes?.[0] || "";

@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { translations } from "./translations.js";
 import { cachedTranslation, requestTranslation, subscribe } from "./dynamicTranslation.js";
 

@@ -1,11 +1,8 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import {
-  ArrowRight, ArrowUpRight, BadgeCheck, Check, Heart, MapPin, Package, Pencil, Plus, Ruler,
-  ShieldCheck, ShoppingBag, Star, Trash2, Truck, User, Wallet,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, BadgeCheck, Check, Heart, MapPin, Package, Pencil, Plus, Ruler, ShieldCheck, ShoppingBag, Star, Trash2, Truck, User } from "lucide-react";
 import { useApp } from "../store/AppStore.jsx";
-import { formatDate, money } from "../lib/format.js";
+import { money } from "../lib/format.js";
 import { fitProfileFor } from "../lib/fit.js";
 import {
   Badge, Breadcrumbs, Btn, EmptyState, Field, InfoNote, Modal, PageHead, StatusPill, Tabs,
@@ -60,7 +57,7 @@ function AddressModal({ open, onClose, initial, onSave }) {
   );
 }
 
-export function OrderDetail() {
+function OrderDetail() {
   const { orderId } = useParams();
   const { orders, requestReturn, updateOrderStatus, products, notify } = useApp();
   const order = orders.find((o) => o.id === orderId);

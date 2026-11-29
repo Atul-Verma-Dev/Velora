@@ -8,7 +8,7 @@ export function reviewsBackendEnabled() {
   return isBackendEnabled();
 }
 
-export function reviewImageUrl(path) {
+function reviewImageUrl(path) {
   if (!path) return "";
   return path.startsWith("http") ? path : `${API_BASE_URL}${path}`;
 }

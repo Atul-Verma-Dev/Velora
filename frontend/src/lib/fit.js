@@ -7,7 +7,7 @@
 // and runs the same comparison. No accuracy percentage is claimed because none
 // has been validated.
 
-export const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "XXL"];
+const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "XXL"];
 
 // Size labels arrive from the database alphabetically ("L", "M", "S", "XL",
 // "XS", "UK 10", "UK 11", "UK 5"). Display, size charts and tie-breaking all

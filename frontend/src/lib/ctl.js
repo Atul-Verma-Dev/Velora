@@ -11,7 +11,7 @@
 import { stockForSize } from "../data/catalog.js";
 import { linePrice } from "./format.js";
 
-export const OFFER_TIERS = [
+const OFFER_TIERS = [
   { min: 60, max: 90, discount: 0.3, label: "Stylist pairing" },
   { min: 90, max: 120, discount: 0.45, label: "VIP bundle" },
   { min: 120, max: Infinity, discount: 0.6, label: "End-of-season" },
@@ -53,7 +53,7 @@ const COLOUR_TONE = {
   White: ["White", "Beige", "Blue", "Black", "Gold"],
 };
 
-export function visualCompatibility(candidate, base) {
+function visualCompatibility(candidate, base) {
   if (!base) return 0;
   let score = 0;
   if ((COLOUR_TONE[base.colorFamily] || []).includes(candidate.colorFamily)) score += 0.34;

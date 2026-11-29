@@ -14,7 +14,7 @@
 // service calls while keeping the merge and retrieval contracts below.
 // ---------------------------------------------------------------------------
 
-export const GARMENT_MAP = {
+const GARMENT_MAP = {
   kurta: { category: "Ethnic Wear", subcategory: "Kurta Sets" },
   kurtas: { category: "Ethnic Wear", subcategory: "Kurta Sets" },
   kurti: { category: "Ethnic Wear", subcategory: "Kurta Sets" },
@@ -66,6 +66,24 @@ export const GARMENT_MAP = {
   coord: { category: "Western Wear", subcategory: "Co-ords" },
   loafers: { category: "Footwear", subcategory: "Loafers" },
   loafer: { category: "Footwear", subcategory: "Loafers" },
+  shoe: { category: "Footwear" },
+  boot: { category: "Footwear" },
+  boots: { category: "Footwear" },
+  sandal: { category: "Footwear" },
+  sandals: { category: "Footwear" },
+  heel: { category: "Footwear" },
+  heels: { category: "Footwear" },
+  slipper: { category: "Footwear" },
+  slippers: { category: "Footwear" },
+  mule: { category: "Footwear" },
+  mules: { category: "Footwear" },
+  oxford: { category: "Footwear" },
+  oxfords: { category: "Footwear" },
+  jutti: { category: "Footwear" },
+  juttis: { category: "Footwear" },
+  mojari: { category: "Footwear" },
+  mojaris: { category: "Footwear" },
+  earring: { category: "Accessories", subcategory: "Jewellery" },
   derby: { category: "Footwear", subcategory: "Derbies" },
   shoes: { category: "Footwear" },
   sneakers: { category: "Footwear", subcategory: "Sneakers" },
@@ -97,7 +115,7 @@ export const GARMENT_MAP = {
   derbies: { category: "Footwear", subcategory: "Derbies" },
 };
 
-export const COLOURS = [
+const COLOURS = [
   ["marigold", "Yellow"], ["mustard", "Yellow"], ["yellow", "Yellow"], ["haldi", "Yellow"],
   ["sage", "Green"], ["olive", "Green"], ["green", "Green"], ["emerald", "Green"],
   ["ivory", "Ivory"], ["cream", "Ivory"], ["ecru", "Ivory"], ["off-white", "Ivory"], ["white", "White"],
@@ -110,7 +128,7 @@ export const COLOURS = [
   ["gold", "Gold"], ["champagne", "Gold"], ["silver", "Silver"],
 ];
 
-export const OCCASIONS = [
+const OCCASIONS = [
   ["wedding", "Wedding"], ["shaadi", "Wedding"], ["reception", "Wedding"], ["sangeet", "Wedding"],
   ["haldi", "Haldi"], ["mehendi", "Mehendi"], ["mehndi", "Mehendi"],
   ["festive", "Festive"], ["diwali", "Festive"], ["puja", "Festive"], ["eid", "Festive"],
@@ -150,8 +168,118 @@ const normalise = (s) => s.toLowerCase().replace(/[₹,]/g, " ").replace(/\s+/g,
 const GARMENT_KEYS = Object.keys(GARMENT_MAP).sort((a, b) => b.length - a.length);
 const escapeKey = (k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// ---------------------------------------------------------------------------
+// Hindi and Hinglish vocabulary. Shoppers type and say "kaala kurta" or
+// "काला कुर्ता" as readily as English, while the catalogue is in English, so the
+// query is rewritten into the catalogue's own words before interpretation.
+// Deterministic on purpose: no model call, no latency, no network.
+// ---------------------------------------------------------------------------
+const HINDI_ALIASES = {
+  // garments
+  "कुर्ता": "kurta", "कुर्ते": "kurta", "कुर्ती": "kurti", "कुर्तियां": "kurti",
+  "साड़ी": "saree", "साड़ियां": "saree", "सारी": "saree",
+  "लहंगा": "lehenga", "लहँगा": "lehenga", "लहंगे": "lehenga",
+  "दुपट्टा": "dupatta", "दुपट्टे": "dupatta", "दुप्पटा": "dupatta",
+  "अनारकली": "anarkali", "शरारा": "sharara",
+  "ड्रेस": "dress", "गाउन": "gown", "शर्ट": "shirt", "टॉप": "top",
+  "जींस": "jeans", "जीन्स": "jeans", "पैंट": "pants", "पतलून": "trousers", "ट्राउज़र": "trousers",
+  "जैकेट": "jacket", "स्वेटर": "sweater", "ब्लेज़र": "blazer",
+  "जूते": "shoes", "जूता": "shoes", "चप्पल": "footwear", "सैंडल": "footwear",
+  "बैग": "bag", "थैला": "bag", "घड़ी": "watch", "झुमके": "earrings", "बाली": "earrings",
+  "टोपी": "cap", "कपड़ा": "clothing", "कपड़े": "clothing", "पोशाक": "outfit",
+  "लिबास": "outfit", "जोड़ा": "outfit", "वस्त्र": "clothing",
+  kapda: "clothing", kapada: "clothing", kapde: "clothing", kapdey: "clothing", kapra: "clothing",
+  joota: "shoes", joote: "shoes", jutey: "shoes", chappal: "footwear",
+  topi: "cap", thaila: "bag", ghadi: "watch", jhumke: "earrings", jhumka: "earrings",
+  // colours — the catalogue's families are Yellow, Green, Ivory, White, Blue,
+  // Pink, Rust, Black, Grey, Beige, Brown, Gold and Silver.
+  "काला": "black", "काली": "black", "काले": "black",
+  "सफ़ेद": "white", "सफेद": "white",
+  "लाल": "red", "नीला": "blue", "नीली": "blue", "हरा": "green", "हरी": "green",
+  "पीला": "yellow", "पीली": "yellow", "गुलाबी": "pink", "नारंगी": "orange",
+  "भूरा": "brown", "भूरी": "brown", "सुनहरा": "gold", "सुनहरी": "gold",
+  "चांदी": "silver", "चाँदी": "silver", "ग्रे": "grey",
+  kala: "black", kaala: "black", kaali: "black", kaale: "black", kale: "black", kaaley: "black",
+  safed: "white", safaid: "white",
+  laal: "red", lal: "red", neela: "blue", neeli: "blue", nila: "blue", nili: "blue",
+  hara: "green", hari: "green", haraa: "green",
+  peela: "yellow", peeli: "yellow", pila: "yellow", pili: "yellow",
+  gulabi: "pink", narangi: "orange", santri: "orange",
+  bhura: "brown", bhoora: "brown", sunehra: "gold", sunehri: "gold", chandi: "silver",
+  // occasions
+  "शादी": "wedding", shaadi: "wedding", shadi: "wedding", shaadhi: "wedding",
+  vivah: "wedding", "विवाह": "wedding", sagai: "wedding", "सगाई": "wedding",
+  "हल्दी": "haldi", "मेहंदी": "mehendi", "मेहँदी": "mehendi", "संगीत": "sangeet",
+  "दिवाली": "diwali", "त्योहार": "festive", "त्यौहार": "festive", tyohaar: "festive", tyohar: "festive",
+  "पूजा": "puja", pooja: "puja", "ईद": "eid",
+  "पार्टी": "party", "ऑफिस": "office", "दफ्तर": "office", daftar: "office",
+  "रोज़": "everyday", "रोज": "everyday", roz: "everyday", rozana: "everyday", "रोजाना": "everyday",
+  "कॉलेज": "college", "यात्रा": "travel", yatra: "travel", "छुट्टी": "travel",
+  // fabrics
+  "सूती": "cotton", sooti: "cotton", suti: "cotton", "कॉटन": "cotton",
+  "रेशम": "silk", resham: "silk", "सिल्क": "silk", "लिनन": "linen",
+  "खादी": "khadi", "ऊन": "wool", "ऊनी": "wool", ooni: "wool", "हैंडलूम": "handloom",
+  "चिकनकारी": "chikankari",
+  // department
+  "औरत": "women", "औरतों": "women", "महिला": "women", "महिलाओं": "women",
+  aurat: "women", aurton: "women", mahila: "women", mahilaon: "women",
+  "लड़की": "women", "लड़कियों": "women", ladki: "women", ladkiyon: "women",
+  "आदमी": "men", "आदमियों": "men", "पुरुष": "men",
+  aadmi: "men", admi: "men", purush: "men", "लड़का": "men", "लड़कों": "men", ladka: "men", ladkon: "men",
+  // plain words
+  "सस्ता": "cheap", "सस्ते": "cheap", sasta: "cheap", saste: "cheap",
+  "रुपये": "rupees", "रुपए": "rupees", rupaye: "rupees", rupay: "rupees", rupaya: "rupees",
+};
+
+const ALIAS_KEYS = Object.keys(HINDI_ALIASES).sort((a, b) => b.length - a.length);
+const ALIAS_RE = new RegExp(
+  `(?<![\\p{L}\\p{N}-])(${ALIAS_KEYS.map(escapeKey).join("|")})(?![\\p{L}\\p{N}])`,
+  "gu",
+);
+
+// Word numerals only count when a scale follows ("do hazaar"), so the English
+// word "do" is never turned into a number.
+const HINDI_NUMERALS = {
+  ek: 1, ik: 1, "एक": 1, do: 2, "दो": 2, teen: 3, tin: 3, "तीन": 3,
+  char: 4, chaar: 4, "चार": 4, paanch: 5, panch: 5, "पांच": 5, "पाँच": 5,
+  chhe: 6, chah: 6, chhah: 6, "छह": 6, saat: 7, "सात": 7,
+  aath: 8, "आठ": 8, nau: 9, "नौ": 9, das: 10, "दस": 10,
+  dedh: 1.5, "डेढ़": 1.5, dhai: 2.5, "ढाई": 2.5, "ढ़ाई": 2.5,
+};
+const NUMERAL_KEYS = Object.keys(HINDI_NUMERALS).sort((a, b) => b.length - a.length).map(escapeKey);
+const THOUSAND = "hazaar|hazar|hajaar|hajar|thousand|हज़ार|हजार";
+const HUNDRED = "sau|सौ|hundred";
+
+const NUMERAL_SCALE_RE = new RegExp(
+  `(?<![\\p{L}\\p{N}])(${NUMERAL_KEYS.join("|")})\\s+(${THOUSAND}|${HUNDRED})(?![\\p{L}\\p{N}])`,
+  "gu",
+);
+const DIGIT_SCALE_RE = new RegExp(
+  `(?<![\\p{L}\\p{N}])(\\d+(?:\\.\\d+)?)\\s*(${THOUSAND}|${HUNDRED})(?![\\p{L}\\p{N}])`,
+  "gu",
+);
+const RUPEES_AFTER_RE = /(?<![\p{L}\p{N}])(\d+(?:\.\d+)?)\s*(?:rupaye|rupay|rupaya|rupye|rupees|रुपये|रुपए|रूपये)(?![\p{L}\p{N}])/gu;
+const UNDER_PHRASE_RE = /(?<![\p{L}\p{N}])(\d+(?:\.\d+)?)\s*(?:se\s+kam|se\s+kum|se\s+neeche|se\s+nice|se\s+andar|tak|तक|से\s+कम|के\s+नीचे)(?![\p{L}\p{N}])/gu;
+const OVER_PHRASE_RE = /(?<![\p{L}\p{N}])(\d+(?:\.\d+)?)\s*(?:se\s+zyada|se\s+jyada|se\s+adhik|से\s+ज्यादा|से\s+अधिक|के\s+ऊपर)(?![\p{L}\p{N}])/gu;
+
+const scaleFor = (word) => (/^(sau|सौ|hundred)$/i.test(word) ? 100 : 1000);
+
+/** Rewrite Hindi/Hinglish words into the catalogue's English vocabulary. */
+function expandHindi(text = "") {
+  let out = String(text).toLowerCase().replace(/।/g, " ");
+  // "do hazaar" means two thousand rupees in a shop query, so the scaled value
+  // carries the currency marker that keeps a number from being read as a size.
+  out = out.replace(NUMERAL_SCALE_RE, (_, numeral, scale) => `₹${HINDI_NUMERALS[numeral] * scaleFor(scale)}`);
+  out = out.replace(DIGIT_SCALE_RE, (_, digits, scale) => `₹${Number(digits) * scaleFor(scale)}`);
+  out = out.replace(UNDER_PHRASE_RE, (_, digits) => `under ${digits}`);
+  out = out.replace(OVER_PHRASE_RE, (_, digits) => `over ${digits}`);
+  out = out.replace(RUPEES_AFTER_RE, (_, digits) => `₹${digits}`);
+  out = out.replace(ALIAS_RE, (hit) => HINDI_ALIASES[hit.toLowerCase()]);
+  return out;
+}
+
 /** Normalise any way a shopper names a garment into the catalogue's own values. */
-export function resolveGarment(text) {
+function resolveGarment(text) {
   const t = normalise(text);
   for (const key of GARMENT_KEYS) {
     if (new RegExp(`\\b${escapeKey(key)}\\b`).test(t)) return key;
@@ -234,11 +362,14 @@ function detectExclusions(text) {
 // THREAD A — structured language interpretation.
 // ---------------------------------------------------------------------------
 export function threadA(text = "", imageHint = null) {
-  const t = normalise(text);
-  const { max, min } = parsePrice(priceText(text));
+  // Hindi and Hinglish are rewritten into catalogue English first, so every
+  // signal below (garment, colour, occasion, budget) works in either language.
+  const expanded = expandHindi(text);
+  const t = normalise(expanded);
+  const { max, min } = parsePrice(priceText(expanded));
   const exclusions = detectExclusions(t);
 
-  const garment = resolveGarment(text);
+  const garment = resolveGarment(expanded);
   const garmentInfo = garment ? GARMENT_MAP[garment] : null;
 
   const colours = [...new Set(COLOURS.filter(([w]) => new RegExp(`\\b${w}\\b`).test(t)).map(([, c]) => c))].filter(
@@ -391,7 +522,7 @@ const colourDistance = (a, b) => {
 // ---------------------------------------------------------------------------
 // Deterministic merge: text / explicit filters win over image-derived values.
 // ---------------------------------------------------------------------------
-export function mergeIntent(textIntent, visual, overrides = {}) {
+function mergeIntent(textIntent, visual, overrides = {}) {
   // An override of null / [] is a deliberate "remove this" from the shopper's editable chips,
   // so only undefined falls back to what Thread A extracted.
   const merged = { ...textIntent, ...Object.fromEntries(Object.entries(overrides).filter(([, v]) => v !== undefined)) };
@@ -453,7 +584,7 @@ export function textScore(product, intent) {
   return { score, signals: [...new Set(signals)].slice(0, 4) };
 }
 
-export function visualScore(product, intent, visual) {
+function visualScore(product, intent, visual) {
   if (!visual) return { score: 0, signals: [] };
   const productRgb = hexToRgb(product.colorHex || "#cccccc");
   const distances = visual.palette.map((c) => colourDistance(productRgb, [c.r, c.g, c.b]));

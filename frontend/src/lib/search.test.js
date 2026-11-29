@@ -138,3 +138,75 @@ test("the parsed budget is the one the pipeline actually applies", () => {
   assert.equal(res.intent.maxPrice, 3000);
   assert.ok(res.results.every((r) => r.product.price <= 3000));
 });
+
+// --- Hindi and Hinglish queries -------------------------------------------
+
+test("hinglish garment and colour words reach the catalogue vocabulary", () => {
+  const hinglish = threadA("kaala kurta");
+  assert.equal(hinglish.subcategory, "Kurta Sets");
+  assert.deepEqual(hinglish.colours, ["Black"]);
+
+  assert.equal(threadA("kapde").query, "kapde");
+  assert.equal(threadA("safed saree").subcategory, "Sarees");
+  assert.deepEqual(threadA("safed saree").colours, ["White"]);
+  assert.equal(threadA("gulabi dupatta").subcategory, "Dupattas");
+  assert.deepEqual(threadA("gulabi dupatta").colours, ["Pink"]);
+});
+
+test("devanagari queries parse the same way", () => {
+  assert.equal(threadA("साड़ी").subcategory, "Sarees");
+  assert.equal(threadA("काला कुर्ता").subcategory, "Kurta Sets");
+  assert.deepEqual(threadA("काला कुर्ता").colours, ["Black"]);
+  assert.equal(threadA("शादी के लिए लहंगा").subcategory, "Lehengas");
+  assert.deepEqual(threadA("शादी के लिए लहंगा").occasions, ["Wedding"]);
+  assert.equal(threadA("औरतों की साड़ी").gender, "Women");
+});
+
+test("hinglish budgets parse, including word numerals", () => {
+  assert.equal(budget("do hazaar se kam ka kurta"), 2000);
+  assert.equal(budget("paanch sau tak ki saree"), 500);
+  assert.equal(budget("₹2000 se kam"), 2000);
+  assert.equal(budget("teen hazaar se kam"), 3000);
+  assert.equal(budget("2 hazaar"), 2000);
+  assert.equal(budget("do sau rupaye"), 200);
+});
+
+test("the English word 'do' is never read as a number", () => {
+  assert.equal(budget("do you have a black kurta"), null);
+});
+
+test("hinglish search returns the right catalogue rows", () => {
+  const res = search(products, { query: "kaala kurta" });
+
+  assert.ok(res.results.length > 0, "expected in-stock black kurta sets");
+  assert.ok(res.results.every((r) => r.product.subcategory === "Kurta Sets"));
+  assert.equal(res.results[0].product.colorFamily, "Black");
+});
+
+test("singular garment names still constrain the category", () => {
+  // "shoe" used to be absent while "shoes" was present, so the query had no
+  // category constraint and an unrelated black piece could rank first.
+  assert.equal(threadA("black shoe").category, "Footwear");
+  assert.equal(threadA("earring").subcategory, "Jewellery");
+
+  const res = search(products, { query: "black shoe" });
+  assert.ok(res.results.length > 0, "expected in-stock footwear");
+  assert.ok(res.results.every((r) => r.product.category === "Footwear"));
+});
+
+test("an explicitly named colour outranks other colours in the category", () => {
+  const base = products.find((p) => p.category === "Footwear");
+  const black = { ...base, id: "T-BLACK", color: "Black", colorFamily: "Black", rating: 4.1, unitsSold30d: 0, stock: 5 };
+  const white = { ...base, id: "T-WHITE", color: "White", colorFamily: "White", rating: 4.9, unitsSold30d: 400, stock: 5 };
+
+  const res = search([black, white], { query: "black shoe" });
+
+  assert.deepEqual(res.results.map((r) => r.product.id), ["T-BLACK", "T-WHITE"]);
+});
+
+test("hinglish budget plus garment applies as a hard constraint", () => {
+  const res = search(products, { query: "do hazaar se kam ki saree" });
+
+  assert.equal(res.intent.maxPrice, 2000);
+  assert.ok(res.results.every((r) => r.product.subcategory === "Sarees" && r.product.price <= 2000));
+});

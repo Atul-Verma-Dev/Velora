@@ -1,14 +1,11 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import {
-  ArrowRight, ArrowUpRight, BadgeCheck, Building2, Check, ChevronRight, FileText, HelpCircle,
-  Info, Lock, Mail, MapPin, Package, Ruler, Send, ShieldCheck, Store, Truck, User,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, BadgeCheck, Building2, Check, HelpCircle, Info, Lock, Package, Ruler, Send, Store, Truck, User } from "lucide-react";
 import { useApp } from "../store/AppStore.jsx";
 import { categories } from "../data/catalog.js";
 import { sizeChart, garmentSpec } from "../lib/fit.js";
 import { products as catalogue } from "../data/catalog.js";
-import { Badge, Breadcrumbs, Btn, Field, InfoNote, PageHead } from "../components/ui.jsx";
+import { Breadcrumbs, Btn, Field, InfoNote, PageHead } from "../components/ui.jsx";
 
 export function Login() {
   const { switchRole, role } = useApp();

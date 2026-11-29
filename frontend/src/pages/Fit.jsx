@@ -1,12 +1,9 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import {
-  AlertCircle, ArrowRight, Camera, Check, Info, Lock, Ruler, ScanFace, ShieldCheck,
-  Sparkles, Trash2, UserRound, Wand2,
-} from "lucide-react";
+import { AlertCircle, ArrowRight, Camera, Check, Info, Lock, ShieldCheck, Sparkles, Trash2, Wand2 } from "lucide-react";
 import { useApp } from "../store/AppStore.jsx";
 import { products as seedProducts } from "../data/catalog.js";
-import { estimateBody, estimateFootLength, garmentSpec, orderSizes, recommend, sizeChart, toIn } from "../lib/fit.js";
+import { estimateBody, estimateFootLength, orderSizes, recommend, sizeChart, toIn } from "../lib/fit.js";
 import { fitRecommend, backendEnabled as fitBackendEnabled } from "../lib/api/fit.js";
 import { money } from "../lib/format.js";
 import { Badge, Breadcrumbs, Btn, Field, InfoNote, PageHead, Progress } from "../components/ui.jsx";

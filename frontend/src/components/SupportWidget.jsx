@@ -1,8 +1,9 @@
-import React, { useEffect, useId, useRef, useState } from "react";
-import { AlertCircle, ArrowUp, Headphones, RotateCcw, X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { AlertCircle, ArrowUp, Headphones, Mic, RotateCcw, X } from "lucide-react";
 import { useLanguage } from "../i18n/LanguageContext.jsx";
 import RichText from "./RichText.jsx";
 import { SupportRequestError, sendSupportMessage } from "../lib/api/support.js";
+import useSpeechRecognition, { voiceErrorMessage } from "../lib/useSpeechRecognition.js";
 
 let seq = 0;
 const nextId = () => `m-${(seq += 1)}`;
@@ -17,6 +18,7 @@ export default function SupportWidget() {
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
   const [messages, setMessages] = useState([]);
+  const [voiceError, setVoiceError] = useState("");
   const inputRef = useRef(null);
   const logRef = useRef(null);
   const panelId = useId().replace(/:/g, "");
@@ -75,6 +77,22 @@ export default function SupportWidget() {
     }
   };
 
+  // Speaking sends the question directly: the assistant is a conversation, so a
+  // finished utterance is a finished message. Text stays editable before sending.
+  const speech = useSpeechRecognition({
+    onResult: (text) => {
+      setVoiceError("");
+      setDraft("");
+      deliver(text);
+    },
+    onError: (code) => setVoiceError(voiceErrorMessage(t, code)),
+  });
+
+  const toggleVoice = () => {
+    setVoiceError("");
+    speech.toggle();
+  };
+
   return (
     <>
       {open && (
@@ -123,6 +141,7 @@ export default function SupportWidget() {
             )}
           </div>
 
+          {voiceError && <p className="support-voice-error" role="alert">{voiceError}</p>}
           <form className="support-compose" onSubmit={submit}>
             <label className="visually-hidden" htmlFor={`${panelId}-input`}>{t("support.placeholder")}</label>
             <textarea
@@ -135,6 +154,19 @@ export default function SupportWidget() {
               placeholder={t("support.placeholder")}
               maxLength={500}
             />
+            {speech.supported && (
+              <button
+                type="button"
+                className={`support-mic${speech.listening ? " listening" : ""}`}
+                aria-label={speech.transcribing ? t("voice.working") : speech.listening ? t("voice.stop") : t("voice.ask")}
+                aria-pressed={speech.listening}
+                disabled={speech.transcribing}
+                title={speech.transcribing ? t("voice.working") : speech.listening ? t("voice.stop") : t("voice.ask")}
+                onClick={toggleVoice}
+              >
+                <Mic size={16} />
+              </button>
+            )}
             <button type="submit" className="support-send" aria-label={t("support.send")} disabled={pending || !draft.trim()}>
               <ArrowUp size={16} aria-hidden="true" />
             </button>

@@ -23,10 +23,8 @@ export const shippingFor = (subtotal) => (subtotal >= FREE_SHIPPING_THRESHOLD ||
 export const formatDate = (d = new Date()) =>
   d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 
-export const slugify = (s) =>
+const slugify = (s) =>
   String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
-
-export const pluralise = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // Supports both product ids and readable slugs in URLs.
 export function findProduct(products, idOrSlug) {

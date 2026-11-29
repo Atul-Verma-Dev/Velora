@@ -44,7 +44,7 @@ function toOffer(rec) {
 
 let cartSessionId = null;
 
-export function getCartSessionId() {
+function getCartSessionId() {
   if (!cartSessionId) {
     cartSessionId = crypto.randomUUID();
   }

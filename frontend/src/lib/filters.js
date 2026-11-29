@@ -1,4 +1,4 @@
-import { stockForSize } from "../data/catalog.js";
+
 
 export const SORT_OPTIONS = [
   { id: "recommended", label: "Recommended" },
@@ -85,5 +85,3 @@ export function buildFacets(products) {
     minPrice: Math.min(...live.map((p) => p.price)),
   };
 }
-
-export const emptyStockCheck = (product, size) => stockForSize(product, size) > 0;

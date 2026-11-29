@@ -143,14 +143,3 @@ async function flush() {
     flushing = false;
   }
 }
-
-/** Test helper: the module keeps state for the whole page life. */
-export function __resetDynamicTranslation() {
-  cache.clear();
-  hydrated.clear();
-  pending.clear();
-  failedAt.clear();
-  if (timer) clearTimeout(timer);
-  timer = null;
-  flushing = false;
-}

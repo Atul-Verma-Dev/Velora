@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { products as seedProducts, defaultAddresses, sellers as seedSellers, stockForSize, ensureSizeStock, sumSizeStock } from "../data/catalog.js";
 import { offerPrice, offerStillValid } from "../lib/ctl.js";
 import { isValidRecommendationRef, offerReferencesFromCart } from "../lib/api/offerRefs.js";
@@ -39,7 +39,7 @@ export const ADMIN_ROLES = [
   { id: "finance", label: "Finance", scope: "Settlements, refunds, reconciliation" },
 ];
 
-export const PERMISSIONS = {
+const PERMISSIONS = {
   reviews: ["super", "trust"],
   catalogue: ["super", "catalogue"],
   sellers: ["super", "seller_ops"],

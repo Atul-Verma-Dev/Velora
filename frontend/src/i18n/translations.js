@@ -52,6 +52,14 @@ export const translations = {
     "header.skip": "Skip to content",
     "header.openMenu": "Open menu",
 
+    "voice.search": "Speak your search",
+    "voice.ask": "Ask by voice",
+    "voice.stop": "Stop voice input",
+    "voice.working": "Transcribing…",
+    "voice.denied": "Microphone access was blocked. Allow it in your browser settings.",
+    "voice.noSpeech": "I didn't catch that. Try again.",
+    "voice.error": "Voice input stopped. Please try again.",
+
     "account.yourAccount": "Your account",
     "account.orders": "Orders & returns",
     "account.wishlist": "Wishlist",
@@ -897,6 +905,14 @@ export const translations = {
     "header.language": "भाषा",
     "header.skip": "सामग्री पर जाएँ",
     "header.openMenu": "मेन्यू खोलें",
+
+    "voice.search": "अपनी खोज बोलें",
+    "voice.ask": "आवाज़ से पूछें",
+    "voice.stop": "वॉइस इनपुट बंद करें",
+    "voice.working": "लिखा जा रहा है…",
+    "voice.denied": "माइक्रोफ़ोन की अनुमति नहीं मिली। ब्राउज़र सेटिंग्स में अनुमति दें।",
+    "voice.noSpeech": "कुछ सुनाई नहीं दिया। फिर से बोलें।",
+    "voice.error": "वॉइस इनपुट रुक गया। कृपया फिर से कोशिश करें।",
 
     "account.yourAccount": "आपका खाता",
     "account.orders": "ऑर्डर और रिटर्न",

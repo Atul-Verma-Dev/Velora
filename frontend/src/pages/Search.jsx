@@ -1,9 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import {
-  AlertCircle, ArrowRight, ArrowUpRight, Camera, Check, ChevronRight, Image as ImageIcon,
-  Pencil, ScanLine, Search as SearchIcon, SlidersHorizontal, Sparkles, Trash2, Upload, Wand2, X,
-} from "lucide-react";
+import { AlertCircle, ArrowRight, Camera, Check, ChevronRight, Mic, Pencil, ScanLine, Search as SearchIcon, SlidersHorizontal, Sparkles, Trash2, Upload, Wand2, X } from "lucide-react";
 import { useApp } from "../store/AppStore.jsx";
 import { useLanguage } from "../i18n/LanguageContext.jsx";
 import { explainIntent, hardFilter, search as runSearch, textScore, threadA, threadB } from "../lib/search.js";
@@ -14,7 +11,8 @@ import { money } from "../lib/format.js";
 import { applyFilters, buildFacets, emptyFilters, SORT_OPTIONS } from "../lib/filters.js";
 import ProductCard from "../components/ProductCard.jsx";
 import FilterPanel, { activeChips } from "../components/FilterPanel.jsx";
-import { Badge, Breadcrumbs, Btn, Chip, Drawer, EmptyState, InfoNote, PageHead, Spinner } from "../components/ui.jsx";
+import { Breadcrumbs, Btn, Chip, Drawer, EmptyState, InfoNote, PageHead, Spinner } from "../components/ui.jsx";
+import useSpeechRecognition, { voiceErrorMessage } from "../lib/useSpeechRecognition.js";
 
 const EXAMPLES = [
   "A pastel green kurta for a daytime wedding under ₹2,000",
@@ -71,12 +69,13 @@ function toFrontendProduct(row) {
 }
 
 export default function Search() {
-  const { products, recordSearch, fitProfile } = useApp();
+  const { products, recordSearch, fitProfile, notify } = useApp();
   const { t } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const fileRef = useRef(null);
+  const briefRef = useRef(null);
 
   const [query, setQuery] = useState(params.get("q") || "");
   const [file, setFile] = useState(null);
@@ -93,6 +92,15 @@ export default function Search() {
   const [sort, setSort] = useState("recommended");
 
   const autoRan = useRef(false);
+
+  // Dictating a brief fills the textarea so the shopper can edit it before searching.
+  const speech = useSpeechRecognition({
+    onResult: (text) => {
+      setQuery(text);
+      briefRef.current?.focus();
+    },
+    onError: (code) => notify(voiceErrorMessage(t, code)),
+  });
 
   const analyse = async (imageFile) => {
     try {
@@ -276,7 +284,8 @@ export default function Search() {
   };
 
   const chips = interpretation ? explainIntent(interpretation) : [];
-  const matched = result?.results.map((r) => r.product) || [];
+  // Stable identity: facets and filtered results below depend on this array.
+  const matched = useMemo(() => result?.results.map((r) => r.product) || [], [result]);
   const signalMap = useMemo(
     () => Object.fromEntries((result?.results || []).map((r) => [r.product.id, r.signals])),
     [result]
@@ -325,6 +334,7 @@ export default function Search() {
           <label className="visually-hidden" htmlFor="search-brief">{t("search.briefAria")}</label>
           <textarea
             id="search-brief"
+            ref={briefRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -336,6 +346,18 @@ export default function Search() {
           <div className="search-input-tools">
             <span className="search-hint">{t("search.hint")}</span>
             <div className="search-input-actions">
+              {speech.supported && (
+                <button
+                  type="button"
+                  className={`tool-btn${speech.listening ? " listening" : ""}`}
+                  aria-pressed={speech.listening}
+                  disabled={speech.transcribing}
+                  onClick={speech.toggle}
+                >
+                  <Mic size={16} />
+                  {speech.transcribing ? t("voice.working") : speech.listening ? t("voice.stop") : t("voice.search")}
+                </button>
+              )}
               <button type="button" className="tool-btn" onClick={() => fileRef.current?.click()}>
                 <Camera size={16} /> {file ? t("search.replaceImage") : t("search.addImage")}
               </button>

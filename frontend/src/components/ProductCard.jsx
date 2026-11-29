@@ -1,6 +1,6 @@
-import React, { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Heart, Plus, Ruler, ShoppingBag, Sparkles, X } from "lucide-react";
+import { Heart, Plus, Ruler, ShoppingBag, X } from "lucide-react";
 import { useApp } from "../store/AppStore.jsx";
 import { useLanguage } from "../i18n/LanguageContext.jsx";
 import { discountPct, money, productPath } from "../lib/format.js";
@@ -128,31 +128,5 @@ export default function ProductCard({ product, compact = false }) {
         )}
       </div>
     </article>
-  );
-}
-
-export function ProductGrid({ products, columns = 4 }) {
-  return (
-    <div className={`product-grid cols-${columns}`}>
-      {products.map((p) => <ProductCard key={p.id} product={p} />)}
-    </div>
-  );
-}
-
-export function ProductShelf({ products, title, caption, to, actionLabel }) {
-  if (!products.length) return null;
-  return (
-    <section className="shelf">
-      <div className="section-head">
-        <div className="section-head-copy">
-          {title && <span className="eyebrow"><Sparkles size={11} /> {title}</span>}
-          {caption && <h2>{caption}</h2>}
-        </div>
-        {to && <Link to={to} className="text-link">{actionLabel} →</Link>}
-      </div>
-      <div className="shelf-track">
-        {products.map((p) => <ProductCard key={p.id} product={p} />)}
-      </div>
-    </section>
   );
 }

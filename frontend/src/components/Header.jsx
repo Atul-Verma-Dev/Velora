@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
-  ArrowUpRight, Camera, ChevronDown, Heart, Home, LayoutGrid, Menu, Search,
+  ArrowUpRight, Camera, ChevronDown, Heart, Home, LayoutGrid, Menu, Mic, Search,
   ShoppingBag, Sparkles, Store, ShieldCheck, User, X,
 } from "lucide-react";
 import { useApp } from "../store/AppStore.jsx";
@@ -10,6 +10,7 @@ import { categories } from "../data/catalog.js";
 import { departmentHref } from "../lib/format.js";
 import { Drawer, IconBtn } from "./ui.jsx";
 import LanguageSelector from "./LanguageSelector.jsx";
+import useSpeechRecognition, { voiceErrorMessage } from "../lib/useSpeechRecognition.js";
 
 const NAV = [
   { key: "newIn", label: "New in", to: "/new" },
@@ -72,6 +73,15 @@ export default function Header() {
   const suggestions = query.trim().length > 1
     ? products.filter((p) => p.status === "live" && `${p.name} ${p.brand} ${p.subcategory} ${p.color}`.toLowerCase().includes(query.toLowerCase())).slice(0, 4)
     : [];
+  // Voice search submits the transcript straight away, the same as pressing Enter.
+  const speech = useSpeechRecognition({
+    onResult: (text) => {
+      setQuery(text);
+      setSuggestOpen(false);
+      nav(`/search?q=${encodeURIComponent(text)}`);
+    },
+    onError: (code) => notify(voiceErrorMessage(t, code)),
+  });
 
   useEffect(() => {
     setMenuOpen(false);
@@ -188,6 +198,19 @@ export default function Header() {
             {query && (
               <button type="button" className="search-clear" aria-label={t("header.clearSearch")} onClick={() => setQuery("")}>
                 <X size={13} />
+              </button>
+            )}
+            {speech.supported && (
+              <button
+                type="button"
+                className={`search-mic${speech.listening ? " listening" : ""}`}
+                aria-label={speech.transcribing ? t("voice.working") : speech.listening ? t("voice.stop") : t("voice.search")}
+                aria-pressed={speech.listening}
+                disabled={speech.transcribing}
+                title={speech.transcribing ? t("voice.working") : speech.listening ? t("voice.stop") : t("voice.search")}
+                onClick={speech.toggle}
+              >
+                <Mic size={16} />
               </button>
             )}
             <button type="button" className="search-camera" aria-label={t("header.searchImage")} title={t("header.searchImage")} onClick={() => fileRef.current?.click()}>

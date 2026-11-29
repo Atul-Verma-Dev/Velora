@@ -1,4 +1,4 @@
-import React from "react";
+
 import { Link } from "react-router-dom";
 import { GlowField } from "./fx.jsx";
 import { Instagram, Facebook, Twitter, ShieldCheck, Truck, RotateCcw, Ruler } from "lucide-react";

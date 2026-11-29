@@ -1,5 +1,5 @@
-import React, { useMemo } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useMemo } from "react";
+import { useParams } from "react-router-dom";
 import { ArrowRight, Check, Package, Printer, Truck } from "lucide-react";
 import { useApp } from "../store/AppStore.jsx";
 import { useLanguage } from "../i18n/LanguageContext.jsx";

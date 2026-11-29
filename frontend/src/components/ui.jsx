@@ -99,25 +99,6 @@ export function EmptyState({ icon, title, body, action, compact = false }) {
   );
 }
 
-export function Skeleton({ className = "", style }) {
-  return <span className={`skeleton ${className}`.trim()} style={style} aria-hidden="true" />;
-}
-
-export function ProductSkeletons({ count = 4 }) {
-  return (
-    <div className="product-grid" aria-hidden="true">
-      {Array.from({ length: count }).map((_, i) => (
-        <div className="product-card skeleton-card" key={i}>
-          <Skeleton className="skeleton-image" />
-          <Skeleton style={{ height: 10, width: "45%", marginTop: 12 }} />
-          <Skeleton style={{ height: 12, width: "80%", marginTop: 8 }} />
-          <Skeleton style={{ height: 10, width: "55%", marginTop: 8 }} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export function Spinner({ size = 16 }) {
   return <span className="spinner" style={{ width: size, height: size }} aria-hidden="true" />;
 }

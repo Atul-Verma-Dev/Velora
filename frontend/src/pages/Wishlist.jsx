@@ -1,4 +1,4 @@
-import React from "react";
+
 import { ArrowRight, Heart, Package, ShoppingBag, Trash2 } from "lucide-react";
 import { useApp } from "../store/AppStore.jsx";
 import { useLanguage } from "../i18n/LanguageContext.jsx";

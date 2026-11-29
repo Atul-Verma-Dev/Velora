@@ -5,12 +5,6 @@
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
 const BACKEND_ENABLED = import.meta.env.VITE_API_BACKEND === "true";
 
-let _token = null;
-
-export function setToken(token) {
-  _token = token;
-}
-
 export function isBackendEnabled() {
   return BACKEND_ENABLED;
 }
@@ -21,11 +15,7 @@ async function request(path, { method = "GET", body, headers = {} } = {}) {
   }
   const res = await fetch(`${API_BASE_URL}${path}`, {
     method,
-    headers: {
-      "Content-Type": "application/json",
-      ...(_token ? { Authorization: `Bearer ${_token}` } : {}),
-      ...headers,
-    },
+    headers: { "Content-Type": "application/json", ...headers },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
   if (!res.ok) {

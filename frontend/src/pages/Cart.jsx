@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowRight, Check, Heart, Minus, Package, Plus, ShieldCheck, ShoppingBag, Sparkles,

@@ -21,6 +21,10 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-20b"
     groq_timeout: float = 20.0
+    # Voice input is transcribed on the server: browsers' own speech service is
+    # missing in several Chromium builds, and Whisper handles Hindi/Hinglish.
+    groq_stt_model: str = "whisper-large-v3-turbo"
+    groq_stt_timeout: float = 45.0
 
     # API
     api_base_url: str = "http://127.0.0.1:8000"

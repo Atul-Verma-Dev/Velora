@@ -1,21 +1,12 @@
 import React, { useMemo, useState, useEffect } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import {
-  AlertCircle, ArrowRight, ArrowUpRight, BarChart3, BadgeCheck, Banknote, Bell, Boxes,
-  Check, CheckCircle2, ChevronRight, ClipboardCheck, Clock3, CreditCard, Download, FileText,
-  HelpCircle, Image as ImageIcon, Info, LayoutDashboard, Package, Percent, Plus, RotateCcw,
-  Search, Settings, ShieldCheck, Sparkles, Store, Tag, TrendingDown, TrendingUp, Truck,
-  Users, Wallet, X,
-} from "lucide-react";
+import { AlertCircle, ArrowRight, BarChart3, BadgeCheck, Banknote, Bell, Boxes, Check, CheckCircle2, ChevronRight, ClipboardCheck, Clock3, Download, FileText, HelpCircle, LayoutDashboard, Package, Percent, Plus, RotateCcw, Search, Settings, Sparkles, Store, Tag, TrendingDown, TrendingUp, Truck, Users, Wallet } from "lucide-react";
 import { useApp } from "../store/AppStore.jsx";
 import { stockForSize } from "../data/catalog.js";
-import { money, formatDate } from "../lib/format.js";
-import { floorPrice, offerPrice, tierFor, visualCompatibility } from "../lib/ctl.js";
+import { money } from "../lib/format.js";
+import { floorPrice, offerPrice, tierFor } from "../lib/ctl.js";
 import { sellerLiquidation, sellerLiquidationSummary, backendEnabled as sellerBackendEnabled } from "../lib/api/seller.js";
-import {
-  Badge, Btn, Chip, EmptyState, Field, InfoNote, Modal, PageHead, Progress, Stat,
-  StatusPill, Tabs,
-} from "../components/ui.jsx";
+import { Badge, Btn, EmptyState, Field, InfoNote, Modal, Progress, Stat, StatusPill, Tabs } from "../components/ui.jsx";
 
 const SELLER_ID = "seller-1";
 

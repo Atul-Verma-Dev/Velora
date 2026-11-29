@@ -1,13 +1,9 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import {
-  AlertCircle, ArrowRight, BadgeCheck, BarChart3, Check, ChevronRight, ClipboardCheck,
-  FileSearch, FileText, HelpCircle, LayoutDashboard, Lock, MessageSquare, Package, Plus,
-  RotateCcw, Search, Shield, ShieldCheck, Store, Tag, Users, Wallet, X,
-} from "lucide-react";
+import { AlertCircle, ArrowRight, BadgeCheck, BarChart3, Check, ClipboardCheck, FileSearch, FileText, LayoutDashboard, Lock, MessageSquare, Package, RotateCcw, Search, Shield, ShieldCheck, Store, Tag, Users, Wallet } from "lucide-react";
 import { useApp, ADMIN_ROLES } from "../store/AppStore.jsx";
 import { money } from "../lib/format.js";
-import { stockForSize } from "../data/catalog.js";
+
 import {
   Badge, Btn, Chip, EmptyState, Field, InfoNote, Modal, Stat, StatusPill, Tabs,
 } from "../components/ui.jsx";
