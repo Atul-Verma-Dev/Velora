@@ -126,7 +126,23 @@ export function AppProvider({ children }) {
     getProducts({ status: "live", limit: 200 }).then((data) => {
       if (cancelled) return;
       const items = (data && data.items) || [];
-      setProducts(items.map(toFrontendProduct));
+      const backendProducts = items.map(toFrontendProduct);
+      // Carry over ratings and review counts from the seed catalogue so the
+      // star display and sort-by-rating keep working when the backend has no
+      // rating column. Reviews submitted through the UI are reflected via the
+      // reviewSummary / ratingBuckets computed on each product page.
+      const seeded = seedProducts.reduce(
+        (map, p) => map.set(p.id, p),
+        new Map()
+      );
+      const withRatings = backendProducts.map((p) => {
+        const seed = seeded.get(p.id);
+        if (seed && !p.rating) {
+          return { ...p, rating: seed.rating, reviewCount: seed.reviewCount };
+        }
+        return p;
+      });
+      setProducts(withRatings);
       setProductsLoading(false);
     }).catch((err) => {
       if (cancelled) return;
@@ -404,6 +420,31 @@ export function AppProvider({ children }) {
         item,
       ])
     );
+
+    // Decrement local stock to keep the frontend in sync with the backend
+    // inventory that was atomically reduced inside the transaction.
+    setProducts((old) => {
+      return old.map((p) => {
+        const lines = (placed.items || []).filter(
+          (item) => item.sku === p.id
+        );
+        if (!lines.length) return p;
+        const sizeStock = ensureSizeStock(p);
+        lines.forEach((item) => {
+          sizeStock[item.size] = Math.max(
+            0,
+            (sizeStock[item.size] || 0) - item.qty
+          );
+        });
+        const sold = lines.reduce((s, i) => s + i.qty, 0);
+        return {
+          ...p,
+          sizeStock,
+          stock: sumSizeStock(sizeStock),
+          unitsSold30d: (p.unitsSold30d || 0) + sold,
+        };
+      });
+    });
 
     // Reconcile the frontend with the successful backend order.
     setCart([]);

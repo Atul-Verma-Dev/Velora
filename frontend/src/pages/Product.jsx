@@ -174,6 +174,9 @@ export default function Product() {
 
   const approved = (reviews[product.id] || []).filter((r) => r.status === "approved");
   const summary = reviewSummary(reviews[product.id]);
+  // Use the computed review average as the display rating when the catalogue
+  // rating is a placeholder (backend-loaded products have no rating column).
+  const displayRating = product.rating > 0 ? product.rating : summary?.average || product.rating;
   const off = discountPct(product.price, product.mrp);
   const wished = wishlist.includes(product.id);
   const sizeStock = stockForSize(product, size);
@@ -287,7 +290,7 @@ export default function Product() {
           </div>
           <h1>{product.name}</h1>
           <div className="product-rating-line">
-            <RatingPill value={product.rating} count={product.reviewCount} />
+            <RatingPill value={displayRating} count={product.reviewCount} />
             <a href="#reviews">{product.reviewCount} ratings · {(reviewSummary(reviews[product.id])?.count || 0)} written reviews</a>
             <span className="product-gender">{product.gender}</span>
           </div>
@@ -546,8 +549,8 @@ export default function Product() {
         <div className="reviews-layout">
           <aside className="review-summary-card">
             <div className="review-score">
-              <b>{product.rating?.toFixed(1) || "—"}</b>
-              <span><Stars value={product.rating} size={15} /><small>{product.reviewCount} ratings · {approved.length} written</small></span>
+              <b>{displayRating?.toFixed(1) || "—"}</b>
+              <span><Stars value={displayRating} size={15} /><small>{product.reviewCount} ratings · {approved.length} written</small></span>
             </div>
             <div className="rating-bars">
               {ratingBuckets.map((b) => (
