@@ -11,6 +11,21 @@ const COLOUR_HEX = {
   Silver: "#b7bac0",
 };
 
+// Display-only label lookup for facet values. The raw catalogue value stays the
+// source of truth for selection state, URLs and chip removal keys.
+const OPTION_PREFIX = {
+  gender: "gender",
+  category: "filterCat",
+  subcategory: "filterSub",
+  occasions: "filterOcc",
+  fabrics: "filterFabric",
+  fits: "filterFit",
+};
+const optionLabel = (t, group, value) => {
+  const prefix = OPTION_PREFIX[group];
+  return prefix ? t(`${prefix}.${value}`, value) : value;
+};
+
 const PRICE_PRESETS = [
   ["filters.under1k", "", "999"],
   ["filters.range1", "1000", "2500"],
@@ -67,17 +82,33 @@ export default function FilterPanel({ facets, filters, setFilters, hide = [] }) 
     <div className="filter-panel">
       {show("gender") && (
         <Group title={t("filters.department")}>
-          <CheckList options={facets.genders.filter((g) => g.value !== "Unisex")} selected={filters.gender} onToggle={(v) => toggle("gender", v)} />
+          <CheckList
+            options={facets.genders.filter((g) => g.value !== "Unisex")}
+            selected={filters.gender}
+            onToggle={(v) => toggle("gender", v)}
+            format={(v) => optionLabel(t, "gender", v)}
+          />
         </Group>
       )}
       {show("category") && (
         <Group title={t("filters.category")}>
-          <CheckList options={facets.categories} selected={filters.category} onToggle={(v) => toggle("category", v)} />
+          <CheckList
+            options={facets.categories}
+            selected={filters.category}
+            onToggle={(v) => toggle("category", v)}
+            format={(v) => optionLabel(t, "category", v)}
+          />
         </Group>
       )}
       {show("subcategory") && (
         <Group title={t("filters.type")} defaultOpen={false}>
-          <CheckList options={facets.subcategories} selected={filters.subcategory} onToggle={(v) => toggle("subcategory", v)} limit={8} />
+          <CheckList
+            options={facets.subcategories}
+            selected={filters.subcategory}
+            onToggle={(v) => toggle("subcategory", v)}
+            format={(v) => t(`filterSub.${v}`, v)}
+            limit={8}
+          />
         </Group>
       )}
       <Group title={t("filters.price")}>
@@ -150,14 +181,20 @@ export default function FilterPanel({ facets, filters, setFilters, hide = [] }) 
               aria-pressed={filters.colours.includes(value)}
             >
               <i style={{ background: COLOUR_HEX[value] || "#ccc" }} aria-hidden="true" />
-              <span>{value}</span>
+              <span>{t(`filterColour.${value}`, value)}</span>
               <small>{count}</small>
             </button>
           ))}
         </div>
       </Group>
       <Group title={t("filters.occasion")} defaultOpen={false}>
-        <CheckList options={facets.occasions} selected={filters.occasions} onToggle={(v) => toggle("occasions", v)} limit={6} />
+        <CheckList
+          options={facets.occasions}
+          selected={filters.occasions}
+          onToggle={(v) => toggle("occasions", v)}
+          format={(v) => t(`filterOcc.${v}`, v)}
+          limit={6}
+        />
       </Group>
       {show("fabric") && (
         <Group title={t("filters.fabric")} defaultOpen={false}>
@@ -165,14 +202,20 @@ export default function FilterPanel({ facets, filters, setFilters, hide = [] }) 
             options={facets.fabrics}
             selected={filters.fabrics}
             onToggle={(v) => toggle("fabrics", v)}
-            format={(v) => v.replace(/\b\w/g, (c) => c.toUpperCase())}
+            format={(v) => t(`filterFabric.${v}`, v.replace(/\b\w/g, (c) => c.toUpperCase()))}
             limit={6}
           />
         </Group>
       )}
       {show("fit") && (
         <Group title={t("filters.fit")} defaultOpen={false}>
-          <CheckList options={facets.fits} selected={filters.fits} onToggle={(v) => toggle("fits", v)} limit={5} />
+          <CheckList
+            options={facets.fits}
+            selected={filters.fits}
+            onToggle={(v) => toggle("fits", v)}
+            format={(v) => optionLabel(t, "fits", v)}
+            limit={5}
+          />
         </Group>
       )}
       <Group title={t("filters.ratingOffers")}>
@@ -204,8 +247,21 @@ export function activeChips(filters, setFilters, facets, t) {
       ...f,
       [key]: Array.isArray(f[key]) ? f[key].filter((v) => v !== value) : "",
     }));
+  const displayKeys = {
+    gender: "gender",
+    category: "filterCat",
+    subcategory: "filterSub",
+    colours: "filterColour",
+    occasions: "filterOcc",
+    fabrics: "filterFabric",
+    fits: "filterFit",
+  };
   ["gender", "category", "subcategory", "brands", "colours", "occasions", "fabrics", "fits", "sizes"].forEach((key) => {
-    filters[key].forEach((value) => chips.push({ key: `${key}:${value}`, label: value, onRemove: () => remove(key, value) }));
+    filters[key].forEach((value) => chips.push({
+      key: `${key}:${value}`,
+      label: displayKeys[key] ? t(`${displayKeys[key]}.${value}`, value) : value,
+      onRemove: () => remove(key, value),
+    }));
   });
   if (filters.priceMin) chips.push({ key: "min", label: `${t("filters.above")} ${money(filters.priceMin)}`, onRemove: () => setFilters((f) => ({ ...f, priceMin: "" })) });
   if (filters.priceMax) chips.push({ key: "max", label: `${t("filters.under")} ${money(filters.priceMax)}`, onRemove: () => setFilters((f) => ({ ...f, priceMax: "" })) });

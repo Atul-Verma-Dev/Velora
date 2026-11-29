@@ -81,10 +81,12 @@ export default function Listing({ mode = "shop" }) {
   const heading = isNew
     ? t("listing.headingNew")
     : filters.subcategory.length === 1
-    ? filters.subcategory[0]
+    ? t(`filterSub.${filters.subcategory[0]}`, filters.subcategory[0])
     : gender && !primary
     ? t(`listing.heading${gender}`, `${gender}’s edit`)
-    : primary || t("listing.headingAll");
+    : primary
+    ? t(TITLE_KEYS[primary], primary)
+    : t("listing.headingAll");
   const lede = isNew
     ? t("listing.ledeNew")
     : LEDE_KEYS[primary]
@@ -130,7 +132,7 @@ export default function Listing({ mode = "shop" }) {
               active={filters.subcategory.includes(link)}
               onClick={() => toggleArray("subcategory", link)}
             >
-              {link}
+              {t(`filterSub.${link}`, link)}
             </Chip>
           ))}
         </div>
@@ -142,7 +144,9 @@ export default function Listing({ mode = "shop" }) {
         </button>
         <span className="toolbar-count">
           {results.length} {styleLabel}
-          {filters.subcategory.length ? ` ${t("listing.of")} ${filters.subcategory.join(", ")}` : ""}
+          {filters.subcategory.length
+            ? ` ${t("listing.of")} ${filters.subcategory.map((s) => t(`filterSub.${s}`, s)).join(", ")}`
+            : ""}
         </span>
         <label className="sort-control">
           <span>{t("listing.sortBy")}</span>

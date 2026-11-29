@@ -162,7 +162,7 @@ export default function Header() {
                               to={megaHref(link, item.label === "Women" || item.label === "Men" ? item.label : "")}
                               onClick={() => setOpenNav(null)}
                             >
-                              {link}
+                              {t(`filterSub.${link}`, link)}
                             </Link>
                           ))}
                         </div>
@@ -324,7 +324,7 @@ export default function Header() {
             <span className="eyebrow">{t("nav.departments")}</span>
             {categories.map((c) => (
               <Link key={c.slug} to={departmentHref(c.label)} onClick={() => setMenuOpen(false)}>
-                {c.label}<span>{c.tagline}</span>
+                {t(`dept.${c.slug}`, c.label)}<span>{t(`dept.${c.slug}.tagline`, c.tagline)}</span>
               </Link>
             ))}
           </div>

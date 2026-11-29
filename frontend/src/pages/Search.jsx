@@ -307,7 +307,7 @@ export default function Search() {
   }, [filteredResults, sort]);
 
   const facets = useMemo(() => buildFacets(matched), [matched]);
-  const extraChips = activeChips(extraFilters, setExtraFilters, facets);
+  const extraChips = activeChips(extraFilters, setExtraFilters, facets, t);
   const reset = () => {
     setQuery("");
     setFile(null);

@@ -348,7 +348,7 @@ export default function Home() {
       </section>
 
       <section className="marquee-rows" aria-label={t("home.occasionsAria")}>
-        <MarqueeRow items={OCCASION_ROW} label={t("home.occasionsLabel")} />
+        <MarqueeRow items={OCCASION_ROW.map((item) => t(`filterOcc.${item}`, item))} label={t("home.occasionsLabel")} />
         <MarqueeRow items={CRAFT_ROW} reverse label={t("home.craftsLabel")} />
       </section>
 
